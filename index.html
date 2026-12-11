@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171a22">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>KINGOS — Windows Shell</title>
+<style>
+:root{
+  --accent:#60a5fa;--accent-rgb:96,165,250;--task-h:54px;
+  --glass:rgba(35,39,49,.78);--glass2:rgba(29,33,43,.94);
+  --panel:rgba(31,35,45,.94);--panel-border:rgba(255,255,255,.12);
+  --text:#f7f8fb;--muted:#b9c0cd;--subtle:#8c95a4;
+  --surface:#242936;--surface2:#2c3240;--hover:rgba(255,255,255,.09);
+  --shadow:0 18px 55px rgba(0,0,0,.38);
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);background:#08152d}
+button,input,textarea,select{font:inherit}
+button{color:inherit;cursor:pointer}
+#desktop{
+ position:fixed;inset:0;overflow:hidden;
+ background:
+ radial-gradient(ellipse 42% 60% at 54% 48%,rgba(66,133,230,.85),transparent 67%),
+ radial-gradient(ellipse 54% 70% at 18% 82%,rgba(7,34,90,.96),transparent 66%),
+ radial-gradient(ellipse 50% 75% at 89% 20%,rgba(0,181,220,.54),transparent 68%),
+ linear-gradient(135deg,#071329 0%,#0d2d5d 42%,#08152c 100%);
+}
+#desktop:before{
+ content:"";position:absolute;inset:-18%;pointer-events:none;opacity:.82;
+ background:
+ conic-gradient(from 226deg at 52% 48%,transparent 0 18%,rgba(66,145,255,.12) 20%,rgba(112,192,255,.42) 25%,transparent 33% 49%,rgba(2,12,42,.45) 55%,transparent 67%),
+ radial-gradient(ellipse 36% 12% at 49% 51%,rgba(168,225,255,.3),transparent 75%);
+ filter:blur(25px);transform:rotate(-17deg);
+}
+#desktop:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(2,8,22,.08),transparent 50%,rgba(2,8,22,.12))}
+#desktopIcons{position:absolute;z-index:2;top:14px;left:12px;display:flex;flex-direction:column;gap:8px;max-height:calc(100% - 90px);flex-wrap:wrap;align-content:flex-start}
+.desk-icon{width:82px;min-height:82px;border:1px solid transparent;border-radius:5px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 3px;text-shadow:0 1px 4px #000;user-select:none}
+.desk-icon:hover,.desk-icon.selected{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.15)}
+.desk-icon .glyph{font-size:34px;line-height:38px;filter:drop-shadow(0 2px 3px #0005)}
+.desk-icon .label{font-size:12px;text-align:center;line-height:16px;max-width:76px;overflow-wrap:anywhere}
+#taskbar{
+ position:absolute;z-index:1000;left:0;right:0;bottom:0;height:var(--task-h);
+ display:flex;align-items:center;justify-content:space-between;padding:0 10px;
+ background:rgba(23,27,36,.78);backdrop-filter:blur(28px) saturate(1.5);
+ border-top:1px solid rgba(255,255,255,.12);box-shadow:0 -3px 22px rgba(0,0,0,.18);
+}
+#taskbar.top{top:0;bottom:auto;border-top:0;border-bottom:1px solid rgba(255,255,255,.12)}
+#taskbar.left{top:0;bottom:0;left:0;right:auto;width:64px;height:auto;flex-direction:column;padding:9px 5px}
+#taskbar.right{top:0;bottom:0;right:0;left:auto;width:64px;height:auto;flex-direction:column;padding:9px 5px}
+.tb-side{position:relative;z-index:1;display:flex;align-items:center;gap:5px;min-width:95px}
+.tb-side.right{justify-content:flex-end}
+.tb-center{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;z-index:3}
+#taskbar.left .tb-center,#taskbar.right .tb-center{position:static;transform:none;flex-direction:column}
+#taskbar.left .tb-side,#taskbar.right .tb-side{flex-direction:column;min-width:0}
+.tb-btn{position:relative;min-width:42px;height:42px;border:0;border-radius:6px;background:transparent;display:flex;align-items:center;justify-content:center;font-size:21px;color:#f6f7fb;transition:background .12s}
+.tb-btn:hover{background:rgba(255,255,255,.12)}
+.tb-btn.active:after{content:"";position:absolute;bottom:2px;left:35%;right:35%;height:3px;border-radius:4px;background:var(--accent)}
+.tb-btn.running:after{content:"";position:absolute;bottom:2px;left:40%;right:40%;height:3px;background:#aaa;border-radius:3px}
+.tb-logo{width:20px;height:20px;display:grid;grid-template-columns:1fr 1fr;gap:2px;transform:skewY(-4deg)}
+.tb-logo i{background:#dcecff;display:block}
+.search-task{height:36px;width:190px;border-radius:6px;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:9px;padding:0 12px;font-size:13px;text-align:right}
+.search-task:hover{background:rgba(255,255,255,.17)}
+.tray{display:flex;align-items:center;gap:2px}
+.clock{font-size:12px;line-height:17px;text-align:center;padding:0 8px;min-width:78px}
+.clock:hover{background:var(--hover);border-radius:5px}
+#taskbar.left .clock,#taskbar.right .clock{writing-mode:vertical-rl;transform:rotate(180deg)}
+#taskbar.left .tray,#taskbar.right .tray{flex-direction:column}
+#taskbar.left .tb-side.right,#taskbar.right .tb-side.right{margin-top:auto}
+.floating{
+ position:absolute;z-index:1100;background:var(--panel);border:1px solid var(--panel-border);
+ box-shadow:var(--shadow);backdrop-filter:blur(32px) saturate(1.5);border-radius:10px;color:var(--text);
+}
+#startPanel{width:min(640px,calc(100vw - 18px));height:min(690px,calc(100vh - 90px));bottom:calc(var(--task-h) + 10px);left:50%;transform:translateX(-50%);padding:27px 30px 18px;display:none}
+#startPanel.show{display:flex;flex-direction:column;animation:pop .15s ease-out}
+#startPanel.large{width:min(790px,calc(100vw - 18px));height:min(790px,calc(100vh - 86px))}
+#startPanel.small{height:min(465px,calc(100vh - 86px))}
+#startSearch{width:100%;height:40px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(10,14,22,.45);color:white;padding:0 14px;outline:0;margin-bottom:25px}
+#startSearch:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 13px;font-weight:600;font-size:14px}
+.panel-heading button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);border-radius:5px;padding:5px 12px;font-size:12px}
+#pinnedGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px 5px;margin-bottom:22px}
+.pin-app{border:0;background:transparent;border-radius:6px;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px}
+.pin-app:hover{background:var(--hover)}
+.pin-app .glyph{font-size:28px}
+#recommended{border-top:1px solid rgba(255,255,255,.09);padding-top:16px;min-height:90px}
+.recent-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px}
+.recent-item{display:flex;align-items:center;gap:11px;border:0;background:transparent;text-align:right;padding:8px 6px;border-radius:5px;font-size:12px}
+.recent-item:hover{background:var(--hover)}
+.recent-item .glyph{font-size:22px}
+.start-footer{margin-top:auto;padding-top:13px;border-top:1px solid rgba(255,255,255,.09);display:flex;align-items:center;justify-content:space-between}
+.profile{display:flex;align-items:center;gap:10px;font-size:12px}
+.avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,#d3e6ff,#547ab7);color:#13233b;font-weight:bold}
+.power-btn{border:0;background:transparent;padding:8px 10px;border-radius:5px;font-size:18px}
+.power-btn:hover{background:var(--hover)}
+#searchPanel{width:min(650px,calc(100vw - 18px));height:min(650px,calc(100vh - 85px));left:50%;bottom:calc(var(--task-h) + 10px);transform:translateX(-50%);display:none;padding:22px}
+#searchPanel.show{display:flex;flex-direction:column;animation:pop .15s}
+#globalSearch{height:44px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.15);border-radius:6px;color:white;padding:0 13px;outline:0}
+#searchResults{overflow:auto;margin-top:15px}
+.search-result{width:100%;display:flex;align-items:center;gap:12px;text-align:right;padding:10px;border:0;background:transparent;border-radius:6px}
+.search-result:hover{background:var(--hover)}
+.search-result .glyph{font-size:25px}
+.result-meta{font-size:11px;color:var(--muted);display:block;margin-top:3px}
+#quickPanel{width:360px;max-width:calc(100vw - 14px);bottom:calc(var(--task-h) + 8px);right:10px;padding:17px;display:none}
+#quickPanel.show{display:block;animation:pop .13s}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quick-tile{height:66px;padding:10px;border:1px solid rgba(255,255,255,.11);border-radius:7px;background:#303746;text-align:right;display:flex;align-items:center;gap:10px;font-size:12px}
+.quick-tile .glyph{font-size:21px}
+.quick-tile.on{background:#1558a6;border-color:#418bdf}
+.slider-row{display:flex;align-items:center;gap:10px;margin:18px 2px 10px;font-size:13px}
+.slider-row input{flex:1;accent-color:var(--accent)}
+#notifPanel{width:360px;max-width:calc(100vw - 14px);max-height:calc(100vh - var(--task-h) - 15px);bottom:calc(var(--task-h) + 8px);right:10px;padding:16px;display:none;overflow:auto}
+#notifPanel.show{display:block;animation:pop .13s}
+.calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
+.calendar-grid span{padding:8px 0;border-radius:5px}
+.calendar-grid .today{background:#1765b7}
+.notification{margin-top:10px;border-radius:8px;background:rgba(255,255,255,.07);padding:12px;font-size:12px;line-height:1.7}
+#widgetsPanel{left:12px;top:12px;bottom:calc(var(--task-h) + 10px);width:min(390px,calc(100vw - 24px));padding:16px;display:none;overflow:auto}
+#widgetsPanel.show{display:block;animation:pop .15s}
+.widget-card{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:15px;margin-bottom:12px}
+#taskView{position:absolute;z-index:900;inset:0 0 var(--task-h);background:rgba(5,10,20,.82);backdrop-filter:blur(22px);display:none;padding:7vh 5vw}
+#taskView.show{display:block}
+#desktopList{display:flex;gap:12px;margin-bottom:30px}
+.virtual-desktop{width:180px;height:100px;border-radius:9px;background:linear-gradient(135deg,#1a437b,#091a37);border:2px solid transparent;display:grid;place-items:center;font-size:13px;cursor:pointer}
+.virtual-desktop.current{border-color:var(--accent)}
+#taskWindowList{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.task-preview{height:125px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:15px;cursor:pointer}
+.task-preview:hover{background:rgba(255,255,255,.17)}
+#windowLayer{position:absolute;z-index:5;inset:0 0 var(--task-h);pointer-events:none}
+.app-window{
+ position:absolute;min-width:320px;min-height:210px;width:760px;height:520px;max-width:calc(100vw - 20px);max-height:calc(100vh - var(--task-h) - 20px);
+ background:rgba(248,249,252,.97);color:#20242b;border:1px solid rgba(0,0,0,.15);border-radius:9px;box-shadow:0 15px 48px rgba(0,0,0,.42);overflow:hidden;pointer-events:auto;display:flex;flex-direction:column;
+}
+.app-window.active{outline:1px solid rgba(255,255,255,.13)}
+.app-window.maximized{left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none;max-height:none;border-radius:0}
+.app-window.minimized{display:none}
+.win-titlebar{height:42px;min-height:42px;background:#f6f7f9;display:flex;align-items:center;justify-content:space-between;direction:rtl;border-bottom:1px solid #e5e7eb;user-select:none}
+.win-title{display:flex;align-items:center;gap:9px;font-size:12px;padding:0 13px;overflow:hidden;white-space:nowrap}
+.win-title .glyph{font-size:17px}
+.win-controls{height:100%;display:flex;direction:ltr}
+.win-controls button{width:44px;border:0;background:transparent;color:#20242b;font-size:14px}
+.win-controls button:hover{background:#e7e9ed}
+.win-controls button.close:hover{background:#e81123;color:#fff}
+.win-body{flex:1;min-height:0;overflow:auto;background:#fff;color:#20242b}
+.resize-handle{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize}
+.app-toolbar{height:43px;background:#f7f8fa;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;gap:8px;padding:0 12px}
+.app-toolbar button,.soft-btn{border:1px solid #d8dce3;background:white;color:#252a33;border-radius:5px;padding:6px 11px;font-size:12px}
+.app-toolbar button:hover,.soft-btn:hover{background:#edf3fc;border-color:#aecbf0}
+.explorer{height:100%;display:flex;direction:rtl;background:#fff}
+.explorer-side{width:190px;flex-shrink:0;border-left:1px solid #e6e9ef;padding:10px;background:#f8f9fb}
+.explorer-side button{display:block;width:100%;text-align:right;border:0;background:transparent;padding:9px;border-radius:5px;color:#303640;font-size:12px}
+.explorer-side button:hover,.explorer-side button.active{background:#e9eef6}
+.explorer-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.explorer-path{height:40px;border-bottom:1px solid #e7e9ed;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#5d6673}
+.file-grid{padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(95px,1fr));gap:10px;align-content:start}
+.file-item{height:86px;border:1px solid transparent;border-radius:6px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;font-size:11px;cursor:pointer}
+.file-item:hover,.file-item.selected{background:#eef5ff;border-color:#c5dcf9}
+.file-item .glyph{font-size:32px}
+.settings-layout{display:flex;height:100%;direction:rtl;background:#f5f6f8}
+.settings-nav{width:225px;padding:20px 12px;background:#f0f2f5;border-left:1px solid #e0e3e8;overflow:auto}
+.settings-nav .account{display:flex;align-items:center;gap:10px;padding:10px;margin-bottom:20px}
+.settings-nav button{display:block;width:100%;text-align:right;border:0;background:transparent;padding:10px;border-radius:6px;color:#303740;font-size:12px;margin:2px 0}
+.settings-nav button.active,.settings-nav button:hover{background:#e1e8f2}
+.settings-content{flex:1;padding:25px;overflow:auto}
+.settings-content h2{font-size:23px;font-weight:500;margin:0 0 18px}
+.setting-card{background:#fff;border:1px solid #e2e5ea;border-radius:8px;padding:15px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+.setting-card small{display:block;color:#68717e;margin-top:5px;line-height:1.6}
+.toggle{width:38px;height:21px;border:0;border-radius:20px;background:#9da4ad;position:relative;flex-shrink:0}
+.toggle:after{content:"";position:absolute;width:15px;height:15px;background:#fff;left:3px;top:3px;border-radius:50%;transition:.15s}
+.toggle.on{background:#1269c7}
+.toggle.on:after{left:20px}
+.start-app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:20px}
+.app-card{border:1px solid #e5e7eb;border-radius:9px;padding:16px;text-align:center;background:#fff;cursor:pointer}
+.app-card:hover{background:#f4f8ff;border-color:#bcd5f5}
+.app-card .glyph{font-size:32px;display:block;margin-bottom:8px}
+.notepad{height:100%;display:flex;flex-direction:column;background:white}
+.notepad textarea{flex:1;resize:none;border:0;outline:0;padding:17px;font:14px/1.8 Consolas,monospace;color:#20242b;direction:auto}
+.browser-app{height:100%;display:flex;flex-direction:column;background:#fff}
+.browser-toolbar{display:flex;align-items:center;gap:6px;padding:8px;background:#f6f7f9;border-bottom:1px solid #e6e8ec}
+.browser-toolbar input{flex:1;min-width:0;border:1px solid #d8dce2;border-radius:18px;padding:8px 13px;outline:0;color:#20242b;direction:ltr}
+.browser-app iframe{flex:1;border:0;width:100%;background:white}
+.browser-hint{font-size:11px;color:#647080;background:#fff7e6;padding:6px 10px}
+.calc{width:100%;height:100%;padding:18px;background:#f7f8fa;display:flex;flex-direction:column}
+.calc-display{height:95px;display:flex;align-items:end;justify-content:flex-end;font-size:35px;padding:8px;overflow:hidden}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;flex:1}
+.calc-grid button{border:1px solid #e0e3e8;background:#fff;border-radius:6px;color:#20242b;font-size:17px}
+.calc-grid button:hover{background:#eaf2fc}
+.calc-grid button.eq{background:#1268b3;color:#fff}
+.terminal{height:100%;background:#0d1017;color:#d8e5f6;padding:14px;font:13px/1.65 Consolas,monospace;display:flex;flex-direction:column}
+.terminal-output{flex:1;overflow:auto;white-space:pre-wrap}
+.terminal-form{display:flex;gap:7px}
+.terminal-form span{color:#7fc79b}
+.terminal-form input{flex:1;background:transparent;border:0;outline:0;color:#fff;font:inherit}
+.paint-wrap{height:100%;display:flex;flex-direction:column}
+.paint-wrap canvas{flex:1;width:100%;background:white;touch-action:none;cursor:crosshair}
+.statusbar{height:26px;background:#f4f5f7;border-top:1px solid #e3e5e9;color:#68717e;padding:4px 10px;font-size:11px}
+.context-menu{position:absolute;z-index:3000;min-width:210px;padding:6px;background:rgba(248,249,252,.98);color:#222831;border:1px solid #dce0e7;border-radius:7px;box-shadow:0 10px 30px #0004;direction:rtl}
+.context-menu button{display:block;width:100%;border:0;background:transparent;color:#222831;text-align:right;padding:8px 11px;border-radius:4px;font-size:12px}
+.context-menu button:hover{background:#e8eef7}
+.context-menu hr{border:0;border-top:1px solid #e5e7eb;margin:4px}
+#lockScreen{position:absolute;z-index:5000;inset:0;background:linear-gradient(130deg,#07162d,#174d82,#061329);display:none;align-items:center;justify-content:center;text-align:center}
+#lockScreen.show{display:flex}
+.lock-time{font-size:76px;font-weight:300}
+.lock-date{font-size:19px;margin-bottom:45px}
+.lock-card{background:rgba(255,255,255,.12);backdrop-filter:blur(20px);padding:24px 35px;border-radius:12px}
+#toast{position:absolute;z-index:6000;bottom:calc(var(--task-h) + 12px);left:14px;padding:11px 15px;border-radius:8px;background:#232a38;border:1px solid #ffffff22;box-shadow:var(--shadow);font-size:12px;opacity:0;pointer-events:none;transition:.2s}
+#toast.show{opacity:1}
+@keyframes pop{from{opacity:0;transform:translateY(7px) translateX(-50%) scale(.985)}to{opacity:1;transform:translateY(0) translateX(-50%) scale(1)}}
+#startPanel.show,#searchPanel.show{animation:pop .15s ease-out}
+@media(max-width:700px){
+ :root{--task-h:58px}
+ #taskbar{padding:0 4px}
+ .tb-side{min-width:60px}
+ .tb-center{gap:1px}
+ .tb-btn{min-width:38px}
+ .search-task{width:40px;padding:0;justify-content:center;font-size:0}
+ .search-task span:last-child{display:none}
+ #pinnedGrid{grid-template-columns:repeat(4,1fr)}
+ #startPanel{padding:17px 15px 12px}
+ .explorer-side{width:115px}
+ .settings-nav{width:130px;padding:12px 6px}
+ .settings-content{padding:15px}
+ .app-window{left:2px!important;top:2px!important;width:calc(100vw - 4px)!important;height:calc(100vh - var(--task-h) - 4px)!important;max-width:none;max-height:none}
+}
+@media(max-width:430px){
+ #desktopIcons{gap:2px}
+ .desk-icon{width:68px;min-height:70px}
+ .desk-icon .glyph{font-size:28px}
+ .desk-icon .label{font-size:10px}
+ #taskbar .tb-center #startBtn{display:flex!important}
+ #taskbar .tb-center .tb-btn[data-launch="store"],#taskbar .tb-center .tb-btn[data-launch="settings"]{display:none}
+ .tb-center{gap:0}
+ .clock{min-width:60px;font-size:10px;padding:0 3px}
+ .explorer-side{width:90px}
+ .settings-nav{width:105px}
+}
+
+/* KINGOS Pro upgrade */
+:root{--win-radius:10px;--font-scale:100%;--wallpaper-bloom:1}
+body{font-size:var(--font-scale)}
+#desktop.wallpaper-bloom{background:radial-gradient(ellipse 46% 70% at 54% 48%,rgba(74,142,242,.93),transparent 67%),radial-gradient(ellipse 55% 75% at 16% 87%,#061b49,transparent 68%),radial-gradient(ellipse 52% 72% at 90% 20%,rgba(0,185,220,.58),transparent 70%),linear-gradient(135deg,#061329,#123a70 48%,#08152c)}
+#desktop.wallpaper-dark{background:radial-gradient(ellipse at 50% 45%,#293447,#090d15 75%)}
+#desktop.wallpaper-sunset{background:radial-gradient(ellipse at 70% 25%,#ffba7a,transparent 42%),radial-gradient(ellipse at 25% 78%,#704d9a,transparent 48%),linear-gradient(135deg,#17213f,#a64c75)}
+#desktop.wallpaper-forest{background:radial-gradient(ellipse at 50% 30%,#3c785f,transparent 46%),linear-gradient(135deg,#071d1a,#164c3c 52%,#071329)}
+#desktop.wallpaper-solid{background:#182538}
+body.high-contrast{filter:contrast(1.2)}
+body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+.app-window{border-radius:var(--win-radius);transition:box-shadow .12s,border-radius .12s}
+.app-window.active{box-shadow:0 18px 55px rgba(0,0,0,.48),0 0 0 1px rgba(var(--accent-rgb),.22)}
+.win-titlebar{cursor:default}
+.win-titlebar .win-title{cursor:move}
+.win-controls button{transition:background .12s}
+.app-toolbar{flex-wrap:wrap}
+.app-toolbar button:active,.soft-btn:active{transform:translateY(1px)}
+.file-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}
+.file-item{position:relative;padding:8px}
+.file-item .file-size{font-size:10px;color:#7c8796;direction:ltr}
+.file-item.selected{outline:1px solid #70a8e8;background:#eaf3ff}
+.explorer-side button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.explorer-side .side-section{font-size:10px;color:#8992a0;padding:12px 10px 4px}
+.explorer-breadcrumb{display:flex;align-items:center;gap:5px;flex:1;min-width:0}
+.explorer-breadcrumb button{border:0;background:transparent;color:#596475;padding:5px}
+.explorer-breadcrumb button:hover{background:#e7edf5}
+.explorer-view-tools{display:flex;align-items:center;gap:5px}
+.file-details{width:100%;border-collapse:collapse;font-size:12px}
+.file-details th,.file-details td{padding:9px 11px;border-bottom:1px solid #e9ebef;text-align:right}
+.file-details tr:hover{background:#f1f6fc}
+.setting-card{transition:background .12s}
+.setting-card:hover{background:#fbfcfe}
+.setting-card select,.setting-card input[type=text]{border:1px solid #d8dce2;border-radius:6px;padding:8px;color:#20242b;background:#fff}
+.setting-card .value{direction:ltr;color:#617084;font-size:12px}
+.browser-tabs{height:37px;display:flex;align-items:stretch;gap:3px;padding:4px 7px 0;background:#eef0f4;overflow:auto;direction:ltr}
+.browser-tab{min-width:110px;max-width:190px;display:flex;align-items:center;gap:6px;padding:0 9px;border:0;border-radius:7px 7px 0 0;background:#e0e3e9;color:#27303a;font-size:11px;white-space:nowrap}
+.browser-tab.active{background:#fff}
+.browser-tab span:nth-child(2){overflow:hidden;text-overflow:ellipsis;flex:1}
+.browser-tab button{border:0;background:transparent;color:inherit;padding:1px 4px}
+.browser-tabs .new-tab{border:0;background:transparent;color:#263241;padding:0 11px}
+.browser-toolbar{direction:ltr}
+.browser-toolbar .browser-icon{border:0;background:transparent;color:#27303a;border-radius:50%;width:31px;height:31px}
+.browser-toolbar .browser-icon:hover{background:#e5e9ef}
+.browser-hint{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.browser-home{padding:7vh 8vw;background:linear-gradient(135deg,#f7faff,#eaf2fb);color:#202b3a;height:100%;text-align:center}
+.browser-home .search{max-width:620px;margin:20px auto;display:flex;gap:6px}
+.browser-home input{flex:1;border:1px solid #ccd4e0;border-radius:24px;padding:13px 18px;direction:ltr}
+.browser-home button{border:0;border-radius:22px;background:#1768b4;color:#fff;padding:0 20px}
+.browser-favorites{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:25px}
+.browser-favorites button{border:1px solid #dbe2ec;background:#fff;color:#243247;border-radius:9px;padding:13px;min-width:95px}
+.task-row{display:grid;grid-template-columns:1.4fr .8fr .7fr auto;gap:10px;align-items:center;padding:10px;border-bottom:1px solid #e7e9ed;font-size:12px}
+.task-row:hover{background:#f1f5fa}
+.task-metric{height:8px;border-radius:8px;background:#e6eaf0;overflow:hidden}
+.task-metric i{display:block;height:100%;background:#1982cf}
+.permission-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 3px;border-bottom:1px solid #e9ebef;font-size:12px}
+.system-hero{border-radius:10px;padding:19px;background:linear-gradient(110deg,#e5f2ff,#f4f7fb);margin-bottom:15px}
+.system-hero h2{margin:0 0 6px;font-weight:500}
+.system-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+.system-tile{background:#fff;border:1px solid #e2e6ec;border-radius:8px;padding:13px}
+.system-tile small{display:block;color:#737e8d;margin-bottom:6px}
+.system-tile b{font-size:13px;overflow-wrap:anywhere}
+.app-launch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px}
+.launch-tile{border:1px solid #e2e6ec;border-radius:8px;padding:14px;background:#fff;color:#253041;text-align:center}
+.launch-tile:hover{background:#f1f6fc;border-color:#bad4f0}
+.launch-tile .glyph{font-size:28px;display:block;margin-bottom:8px}
+.media-stage{height:100%;background:#10151e;color:#f7f8fb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:14px}
+.media-stage video,.media-stage audio,.media-stage img{max-width:100%;max-height:70%;border-radius:8px}
+.media-stage .media-placeholder{font-size:65px}
+.desktop-notification{background:rgba(34,40,52,.96);border:1px solid #ffffff21;border-radius:10px;padding:13px 15px;margin-top:9px;box-shadow:0 8px 22px #0003}
+.desktop-notification b{font-size:12px}
+.desktop-notification p{font-size:11px;color:#d1d7e1;margin:6px 0 0;line-height:1.7}
+#notificationList{max-height:270px;overflow:auto}
+#startPanel .pin-app{position:relative}
+#startPanel .pin-app:hover{background:rgba(255,255,255,.12)}
+#startPanel .panel-heading button{white-space:nowrap}
+.app-window .statusbar{flex-shrink:0}
+@media(max-width:700px){
+ .browser-tab{min-width:90px}
+ .task-row{grid-template-columns:1fr .6fr auto}
+ .task-row .task-extra{display:none}
+ .file-grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
+ .app-toolbar{height:auto;min-height:43px}
+}
+
+
+body.light-mode #taskbar{background:rgba(235,239,246,.86);border-color:#cbd3df;color:#1f2937}
+body.light-mode #taskbar .tb-btn,body.light-mode #taskbar .clock{color:#1f2937}
+body.light-mode .floating{background:rgba(248,250,253,.96);color:#20242b;border-color:#d5dce6}
+body.light-mode #startSearch,body.light-mode #globalSearch{background:#fff;color:#20242b;border-color:#cbd4e0}
+body.light-mode .pin-app,body.light-mode .recent-item{color:#20242b}
+body.no-transparency .floating,body.no-transparency #taskbar{backdrop-filter:none;background:#252b36}
+body.no-transparency.light-mode .floating,body.no-transparency.light-mode #taskbar{background:#f4f6f9}
+
+@media(max-width:430px){
+ #taskbar{padding:0 3px}
+ #taskbar .tb-side:first-child{min-width:28px;gap:0}
+ #taskbar .tb-side:first-child>div{display:none}
+ #widgetsBtn{min-width:32px}
+ #taskbar .tb-side.right{min-width:78px;gap:0}
+ #taskbar .tray{gap:0}
+ #taskbar .tray .tb-btn:not(#notifBtn){display:none}
+ #taskbar .clock{min-width:58px;padding:0 2px}
+ #taskbar .tb-center{gap:0}
+ #taskbar .tb-center .search-task{width:34px;min-width:34px}
+ #taskbar .tb-center .tb-btn[data-launch="store"],#taskbar .tb-center .tb-btn[data-launch="settings"]{display:none}
+}
+</style>
+</head>
+<body>
+<div id="desktop">
+  <div id="desktopIcons"></div>
+  <div id="windowLayer"></div>
+  <div id="taskView">
+    <h2 style="font-weight:400;margin:0 0 22px">نمای وظایف</h2>
+    <div id="desktopList"></div>
+    <h3 style="font-size:14px;font-weight:500">پنجره‌های باز</h3>
+    <div id="taskWindowList"></div>
+  </div>
+  <div id="taskbar">
+    <div class="tb-side">
+      <button class="tb-btn" id="widgetsBtn" title="ویجت‌ها">☁</button>
+      <div style="font-size:12px;line-height:16px">☁<br><span style="font-size:10px;color:#c6cedb">آب‌وهوا</span></div>
+    </div>
+    <div class="tb-center">
+      <button class="tb-btn" id="startBtn" title="شروع"><span class="tb-logo"><i></i><i></i><i></i><i></i></span></button>
+      <button class="search-task" id="searchBtn" title="جست‌وجو">⌕ <span>جست‌وجو</span></button>
+      <button class="tb-btn" id="taskViewBtn" title="نمای وظایف">▣</button>
+      <button class="tb-btn" data-launch="explorer" title="فایل اکسپلورر">📁</button>
+      <button class="tb-btn" data-launch="browser" title="مرورگر">🌐</button>
+      <button class="tb-btn" data-launch="store" title="فروشگاه">🛍️</button>
+      <button class="tb-btn" data-launch="settings" title="تنظیمات">⚙️</button><div id="taskbarRunning" style="display:flex;align-items:center;gap:3px"></div>
+    </div>
+    <div class="tb-side right">
+      <div class="tray">
+        <button class="tb-btn" id="trayHidden" title="نمادهای مخفی">⌃</button>
+        <button class="tb-btn" id="networkBtn" title="شبکه و تنظیمات سریع">◖</button>
+        <button class="tb-btn" id="soundBtn" title="صدا و تنظیمات سریع">🔊</button>
+        <button class="tb-btn" id="batteryBtn" title="باتری">▰</button>
+        <button class="tb-btn" id="notifBtn" title="اعلان‌ها">◷</button>
+      </div>
+      <button class="clock" id="clockBtn"><span id="clockTime">--:--</span><br><span id="clockDate">----</span></button>
+      <button class="tb-btn" id="showDesktop" title="نمایش دسکتاپ" style="min-width:8px;width:8px;border-right:1px solid #ffffff55"></button>
+    </div>
+  </div>
+  <div id="startPanel" class="floating">
+    <input id="startSearch" placeholder="برای جست‌وجو نام برنامه، فایل یا تنظیم را بنویسید">
+    <div class="panel-heading"><span>سنجاق‌شده</span><button id="allAppsBtn">همه برنامه‌ها　›</button></div>
+    <div id="pinnedGrid"></div>
+    <div id="recommended">
+      <div class="panel-heading"><span>پیشنهادی</span><button id="moreRecent">بیشتر</button></div>
+      <div class="recent-grid" id="recentGrid"></div>
+    </div>
+    <div class="start-footer">
+      <div class="profile"><div class="avatar">K</div><span>KINGOS User</span></div>
+      <div style="display:flex;align-items:center"><button class="power-btn" id="installPWA" title="نصب KINGOS">⬇</button><button class="power-btn" id="powerBtn" title="روشن/خاموش">⏻</button></div>
+    </div>
+  </div>
+  <div id="searchPanel" class="floating">
+    <input id="globalSearch" placeholder="جست‌وجوی برنامه‌ها، تنظیمات و وب">
+    <div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap">
+      <button class="soft-btn" data-filter="all">همه</button><button class="soft-btn" data-filter="apps">برنامه‌ها</button><button class="soft-btn" data-filter="settings">تنظیمات</button><button class="soft-btn" data-filter="web">وب</button>
+    </div>
+    <div id="searchResults"></div>
+  </div>
+  <div id="quickPanel" class="floating">
+    <div class="quick-grid" id="quickGrid">
+      <button class="quick-tile on" data-toggle="wifi"><span class="glyph">◖</span><span>Wi-Fi<br><small>متصل</small></span></button>
+      <button class="quick-tile" data-toggle="bluetooth"><span class="glyph">ᛒ</span><span>Bluetooth</span></button>
+      <button class="quick-tile" data-toggle="airplane"><span class="glyph">✈</span><span>حالت هواپیما</span></button>
+      <button class="quick-tile" data-toggle="battery"><span class="glyph">♧</span><span>صرفه‌جویی باتری</span></button>
+      <button class="quick-tile" data-toggle="night"><span class="glyph">☾</span><span>نور شب</span></button>
+      <button class="quick-tile" data-toggle="focus"><span class="glyph">◉</span><span>تمرکز</span></button>
+      <button class="quick-tile" data-toggle="access"><span class="glyph">♿</span><span>دسترس‌پذیری</span></button>
+      <button class="quick-tile" data-toggle="cast"><span class="glyph">▣</span><span>ارسال به نمایشگر</span></button>
+    </div>
+    <div class="slider-row">☀ <input id="brightness" type="range" min="20" max="100" value="85"><span id="brightValue">85%</span></div>
+    <div class="slider-row">🔊 <input id="volume" type="range" min="0" max="100" value="65"><span id="volumeValue">65%</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:11px;color:#c6ccd7"><span>دسترسی‌ها و وضعیت نمایشی KINGOS</span><button class="soft-btn" id="quickSettings">تنظیمات</button></div>
+  </div>
+  <div id="notifPanel" class="floating">
+    <div class="calendar-head"><strong>اعلان‌ها</strong><button class="soft-btn" id="clearNotifs">پاک‌کردن همه</button></div>
+    <div id="notificationList"><div class="notification"><b>KINGOS</b><br>محیط دسکتاپ آماده است.</div></div>
+    <hr style="border-color:#ffffff19;margin:18px 0">
+    <div class="calendar-head"><strong id="calendarMonth">تقویم</strong><button class="soft-btn" id="todayBtn">امروز</button></div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+  </div>
+  <div id="widgetsPanel" class="floating">
+    <div class="panel-heading"><span>ویجت‌ها</span><button id="widgetsDone">انجام شد</button></div>
+    <div class="widget-card"><div style="font-size:26px">🌤️　۲۰°</div><b>آب‌وهوا</b><p style="font-size:12px;color:var(--muted)">نمایش زندهٔ آب‌وهوا پس از اتصال سرویس هواشناسی فعال می‌شود.</p></div>
+    <div class="widget-card"><b>تقویم</b><p id="widgetDate" style="font-size:12px;color:var(--muted)"></p></div>
+    <div class="widget-card"><b>اخبار و علایق</b><p style="font-size:12px;color:var(--muted)">برای نمایش اخبار زنده، اتصال منبع خبر باید پیکربندی شود.</p></div>
+  </div>
+  <div id="lockScreen"><div><div class="lock-time" id="lockTime">--:--</div><div class="lock-date" id="lockDate"></div><div class="lock-card"><div style="font-size:26px;margin-bottom:8px">◉</div><b>KINGOS User</b><p style="font-size:12px;color:#d9e7f8">برای ورود کلیک کنید یا کلید Enter را بزنید</p><button class="soft-btn" id="unlockBtn">ورود به دسکتاپ</button></div></div></div>
+  <div id="toast"></div>
+</div>
+<script>
+(()=> {
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const state={windows:[],active:null,z:20,desktop:1,desktops:[1],toggles:{wifi:true,bluetooth:false,airplane:false,battery:false,night:false,focus:false,access:false,cast:false,hotspot:false,vpn:false},settings:{taskbarPosition:"bottom",taskbarAlign:"center",startSize:"normal",showPinned:true,showRecent:true,accent:"#60a5fa",dark:true,wallpaper:"bloom",fontScale:100,reduceMotion:false,highContrast:false,transparency:true},pinned:["explorer","browser","settings","store","notepad","calculator","photos","paint","terminal","calendar","clock","taskmgr","media","permissions"],recent:[],files:[],notes:"",currentFolder:"Home",notifications:[],favorites:[],browserHistory:[],installedApps:["explorer","browser","settings","store","notepad","calculator","photos","paint","terminal","calendar","clock","taskmgr","run","help","media","permissions","downloads","systeminfo","snipping","camera","music","wordpad","controlpanel"],fileDbVersion:2};
+const apps=[
+{id:"explorer",name:"فایل اکسپلورر",icon:"📁",group:"system",desc:"مدیریت فایل‌ها و پوشه‌ها"},
+{id:"browser",name:"مرورگر",icon:"🌐",group:"internet",desc:"مرور وب و جست‌وجو"},
+{id:"settings",name:"تنظیمات",icon:"⚙️",group:"system",desc:"تنظیمات سیستم KINGOS"},
+{id:"store",name:"فروشگاه",icon:"🛍️",group:"apps",desc:"برنامه‌ها و ابزارها"},
+{id:"notepad",name:"دفترچه یادداشت",icon:"📝",group:"apps",desc:"ویرایش متن"},
+{id:"calculator",name:"ماشین حساب",icon:"🧮",group:"apps",desc:"محاسبات ساده"},
+{id:"photos",name:"عکس‌ها",icon:"🖼️",group:"apps",desc:"نمایش تصاویر"},
+{id:"paint",name:"Paint",icon:"🎨",group:"apps",desc:"نقاشی و طراحی"},
+{id:"terminal",name:"ترمینال",icon:"⌨️",group:"system",desc:"خط فرمان KINGOS"},
+{id:"calendar",name:"تقویم",icon:"📅",group:"apps",desc:"تقویم"},
+{id:"clock",name:"ساعت",icon:"⏰",group:"apps",desc:"ساعت و زمان‌سنج"},
+{id:"taskmgr",name:"مدیر وظایف",icon:"📊",group:"system",desc:"مشاهده پنجره‌های باز"},
+{id:"run",name:"اجرا",icon:"▶️",group:"system",desc:"اجرای دستور یا آدرس وب"},
+{id:"help",name:"راهنما",icon:"❔",group:"system",desc:"راهنمای KINGOS"},
+{id:"media",name:"پخش‌کننده رسانه",icon:"🎞️",group:"apps",desc:"پخش فایل‌های صوتی و ویدئویی"},
+{id:"permissions",name:"مجوزها و حریم خصوصی",icon:"🛡️",group:"system",desc:"مدیریت مجوزهای مرورگر"},
+{id:"downloads",name:"مدیریت بارگیری‌ها",icon:"⬇️",group:"system",desc:"فهرست فایل‌های بارگیری‌شده"},
+{id:"systeminfo",name:"اطلاعات سیستم",icon:"🖥️",group:"system",desc:"مشخصات مرورگر و دستگاه"},
+{id:"snipping",name:"ابزار برش",icon:"✂️",group:"apps",desc:"ثبت تصویر صفحه با مجوز مرورگر"},
+{id:"camera",name:"دوربین",icon:"📷",group:"apps",desc:"پیش‌نمایش دوربین با اجازه کاربر"},
+{id:"music",name:"موسیقی",icon:"🎵",group:"apps",desc:"پخش فایل‌های صوتی محلی"},
+{id:"wordpad",name:"ویرایشگر متن",icon:"📃",group:"apps",desc:"ویرایش و خروجی گرفتن از متن"},
+{id:"controlpanel",name:"کنترل پنل",icon:"🧰",group:"system",desc:"میانبر تنظیمات و ابزارها"}
+];
+const settingsItems=[
+["system","سیستم","💻"],["bluetooth","Bluetooth و دستگاه‌ها","ᛒ"],["network","شبکه و اینترنت","🌐"],["personalization","شخصی‌سازی","🎨"],["apps","برنامه‌ها","▦"],["accounts","حساب‌ها","👤"],["time","زمان و زبان","◷"],["gaming","بازی","🎮"],["accessibility","امکانات دسترسی","♿"],["privacy","حریم خصوصی و امنیت","🛡️"],["update","Windows Update","⟳"],["storage","ذخیره‌سازی","💽"],["devices","دستگاه‌ها","🖥️"],["security","امنیت","🔐"]
+];
+function save(){try{localStorage.setItem("kingos-shell-state",JSON.stringify(state));}catch(e){}}
+function load(){
+ try{
+  const x=JSON.parse(localStorage.getItem("kingos-shell-state")||"null");
+  if(x){
+   const savedSettings=x.settings||{},savedToggles=x.toggles||{};
+   Object.assign(state,x);
+   state.settings=Object.assign({taskbarPosition:"bottom",taskbarAlign:"center",startSize:"normal",showPinned:true,showRecent:true,accent:"#60a5fa",dark:true,wallpaper:"bloom",fontScale:100,reduceMotion:false,highContrast:false,transparency:true},savedSettings);
+   state.toggles=Object.assign({wifi:true,bluetooth:false,airplane:false,battery:false,night:false,focus:false,access:false,cast:false,hotspot:false,vpn:false},savedToggles);
+  }
+ }catch(e){}
+ if(!Array.isArray(state.notifications))state.notifications=[];
+ if(!Array.isArray(state.favorites))state.favorites=[];
+ if(!Array.isArray(state.browserHistory))state.browserHistory=[];
+ if(!Array.isArray(state.pinned))state.pinned=["explorer","browser","settings","store","notepad","calculator","photos","paint","terminal","calendar","clock","taskmgr"];
+ if(!Array.isArray(state.recent))state.recent=[];
+ if(!Array.isArray(state.desktops)||!state.desktops.length)state.desktops=[1];
+ state.windows=[];state.active=null;
+}
+function getSaved(key,fallback=""){try{return localStorage.getItem(key)??fallback}catch(e){return fallback}}
+function setSaved(key,value){try{localStorage.setItem(key,value);return true}catch(e){return false}}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2600)}
+function closeFlyouts(except){["startPanel","searchPanel","quickPanel","notifPanel","widgetsPanel"].forEach(id=>{if(id!==except)$("#"+id).classList.remove("show")})}
+function togglePanel(id){const el=$("#"+id),on=!el.classList.contains("show");closeFlyouts(id);el.classList.toggle("show",on)}
+function iconButton(app){return `<button class="pin-app" data-launch="${app.id}" data-appcontext="${app.id}"><span class="glyph">${app.icon}</span><span>${app.name}</span></button>`}
+function renderStart(){
+ $("#pinnedGrid").innerHTML=state.pinned.map(id=>apps.find(a=>a.id===id)).filter(Boolean).map(iconButton).join("");
+ $("#pinnedGrid").style.display=state.settings.showPinned?"grid":"none";
+ $("#recommended").style.display=state.settings.showRecent?"block":"none";
+ $("#recentGrid").innerHTML=(state.recent.length?state.recent:apps.slice(0,4).map(a=>a.id)).slice(0,4).map(id=>{const a=apps.find(x=>x.id===id);return a?`<button class="recent-item" data-launch="${a.id}"><span class="glyph">${a.icon}</span><span>${a.name}<small class="result-meta">اخیراً استفاده‌شده</small></span></button>`:""}).join("");
+ $("#startPanel").classList.toggle("small",state.settings.startSize==="small");
+ $("#startPanel").classList.toggle("large",state.settings.startSize==="large");
+}
+function openApp(id,extra={}){
+ const app=apps.find(a=>a.id===id);if(!app)return;
+ closeFlyouts();
+ if(id==="run"){openRun();return}
+ const winId="w"+Date.now()+Math.random().toString(16).slice(2,6);
+ const w={id:winId,app:id,title:app.name,icon:app.icon,desktop:state.desktop||1,x:Math.max(12,72+(state.windows.length*34)%220),y:Math.max(10,42+(state.windows.length*28)%150),width:["settings","browser","explorer"].includes(app.id)?900:app.id==="taskmgr"?780:650,height:["settings","browser","explorer"].includes(app.id)?600:app.id==="taskmgr"?540:480,min:false,max:false,extra};
+ state.windows.push(w);state.active=winId;
+ state.recent=[id,...state.recent.filter(x=>x!==id)].slice(0,8);save();
+ renderWindow(w);renderTaskbar();renderStart();return w;
+}
+function renderTaskbar(){
+ $$("#taskbar [data-launch]").forEach(b=>{const id=b.dataset.launch,run=state.windows.some(w=>w.app===id&&!w.min&&w.desktop===state.desktop);b.classList.toggle("running",run);b.classList.toggle("active",state.windows.some(w=>w.app===id&&w.id===state.active))});
+ const strip=$("#taskbarRunning");if(strip){
+  strip.innerHTML=state.windows.filter(w=>w.desktop===state.desktop).map(w=>`<button class="tb-btn ${w.min?"running":""} ${w.id===state.active?"active":""}" data-taskwin="${w.id}" title="${escapeHTML(w.title)}">${w.icon}</button>`).join("");
+ }
+}
+function focusWindow(w){
+ if(w.desktop!==state.desktop)switchDesktop(w.desktop);
+ state.active=w.id;w.min=false;w.z=++state.z;
+ const el=document.getElementById(w.id);if(el){el.classList.remove("minimized");el.style.zIndex=w.z}
+ $$(".app-window").forEach(x=>x.classList.toggle("active",x.id===w.id));
+ renderTaskbar();save();
+}
+function renderWindow(w){
+ const app=apps.find(a=>a.id===w.app);const el=document.createElement("section");el.className="app-window";el.id=w.id;el.dataset.desktop=w.desktop||state.desktop;
+ Object.assign(el.style,{left:w.x+"px",top:w.y+"px",width:w.width+"px",height:w.height+"px",zIndex:String(++state.z),display:(w.desktop||state.desktop)===state.desktop?"flex":"none"});
+ el.innerHTML=`<div class="win-titlebar"><div class="win-title"><span class="glyph">${w.icon}</span><span>${escapeHTML(w.title)}</span></div><div class="win-controls"><button data-win="min" title="کوچک‌سازی">─</button><button data-win="max" title="بزرگ‌نمایی">□</button><button class="close" data-win="close" title="بستن">×</button></div></div><div class="win-body">${appContent(w)}</div><div class="resize-handle"></div>`;
+ $("#windowLayer").appendChild(el);wireWindow(el,w);focusWindow(w);renderTaskbar();
+}
+function appContent(w){
+ const candidateBrowserUrl=String((w.extra&&w.extra.url)||""); const initialBrowserUrl=(candidateBrowserUrl.startsWith("https://")||candidateBrowserUrl.startsWith("http://"))?candidateBrowserUrl:"https://www.bing.com";
+ switch(w.app){
+ case "explorer":return explorerContent();
+ case "settings":return settingsContent();
+ case "browser":return browserContent(w,initialBrowserUrl);
+ case "notepad":return `<div class="notepad"><div class="app-toolbar"><button data-note="save">ذخیره</button><button data-note="new">سند جدید</button><button data-note="download">دریافت TXT</button><span style="font-size:11px;color:#68717e;margin-right:auto">متن در مرورگر ذخیره می‌شود</span></div><textarea id="noteArea" spellcheck="false" placeholder="شروع به نوشتن کنید...">${escapeHTML(w.extra.text||getSaved("kingos-notes",""))}</textarea><div class="statusbar">ویرایشگر متن　·　KINGOS</div></div>`;
+ case "calculator":return `<div class="calc"><div class="calc-display" id="calcDisplay">0</div><div class="calc-grid">${["％","CE","C","⌫","7","8","9","÷","4","5","6","×","1","2","3","−","±","0",".","+","="].map(x=>`<button class="${x==="="?"eq":""}" data-calc="${x}">${x}</button>`).join("")}</div></div>`;
+ case "terminal":return `<div class="terminal"><div class="terminal-output" id="termOut">KINGOS Terminal [نسخه وب]<br>برای مشاهده فرمان‌ها، help را وارد کنید.<br><br></div><form class="terminal-form"><span>PS KINGOS &gt;</span><input autocomplete="off" spellcheck="false" aria-label="فرمان"></form></div>`;
+ case "store":return `<div style="height:100%;overflow:auto;background:#f7f8fa;color:#20242b"><div style="padding:25px;background:linear-gradient(110deg,#d9ecff,#edf3ff)"><h2 style="margin:0 0 8px;font-weight:500">فروشگاه KINGOS</h2><p style="margin:0;color:#586779;font-size:13px">برنامه‌ها و ابزارهای محیط KINGOS</p></div><div class="start-app-grid">${apps.filter(a=>!["store","run"].includes(a.id)).map(a=>`<div class="app-card" data-launch="${a.id}"><span class="glyph">${a.icon}</span><b>${a.name}</b><p style="font-size:11px;color:#6b7280">${a.desc}</p><button class="soft-btn" data-install="${a.id}">${state.installedApps.includes(a.id)?"اجرا":"نصب"}</button></div>`).join("")}</div></div>`;
+ case "photos":return `<div style="height:100%;display:grid;place-items:center;background:#171c25;color:#f3f6fb;text-align:center;padding:20px"><div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px"><div style="font-size:54px">🖼️</div><h3>عکس‌ها</h3><p style="font-size:12px;color:#b9c3d2">تصاویر محلی خود را انتخاب کنید یا از فایل‌اکسپلورر باز کنید.</p><button class="soft-btn" data-filepick>انتخاب تصویر</button><div id="photoPreview" style="max-width:100%;max-height:70%;overflow:auto"></div><input type="file" accept="image/*" hidden id="photoInput"></div></div>`;
+ case "paint":return `<div class="paint-wrap"><div class="app-toolbar"><label style="font-size:12px">رنگ <input type="color" id="paintColor" value="#1769c2"></label><button id="paintClear">پاک‌کردن صفحه</button><button id="paintSave">ذخیره PNG</button></div><canvas id="paintCanvas"></canvas></div>`;
+ case "calendar":return `<div style="padding:24px;background:#fff;height:100%;color:#20242b"><h2 style="font-weight:500">تقویم</h2><div id="appCalendar" class="calendar-grid"></div></div>`;
+ case "clock":return `<div style="height:100%;background:#f7f8fa;color:#20242b;display:grid;place-items:center;text-align:center"><div><div style="font-size:54px" id="bigClock">--:--:--</div><h3>ساعت KINGOS</h3><button class="soft-btn" id="timerBtn">شروع زمان‌سنج</button><p id="timerStatus"></p></div></div>`;
+ case "taskmgr":return `<div style="padding:20px;color:#20242b"><h2>مدیر وظایف</h2><p style="color:#68717e;font-size:12px">پنجره‌های فعال در محیط KINGOS</p><div>${state.windows.map(x=>`<div style="padding:10px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;gap:8px">${x.icon} ${x.title}<button class="soft-btn" data-focuswin="${x.id}">رفتن به پنجره</button></div>`).join("")||"هیچ پنجره‌ای باز نیست."}</div></div>`;
+ case "help":return `<div style="padding:25px;color:#26303c;line-height:1.9"><h2>راهنمای KINGOS</h2><p>این محیط یک پوستهٔ دسکتاپ وب است و تنظیمات و پنجره‌های آن در مرورگر اجرا می‌شوند.</p><p>کلید Windows برای Start، Windows+E برای فایل‌ها، Windows+I برای تنظیمات، Windows+S برای جست‌وجو، Windows+A برای تنظیمات سریع و Alt+Tab برای جابه‌جایی پنجره‌ها.</p><p>دسترسی به فایل‌ها و دستگاه‌ها فقط با انتخاب و اجازهٔ کاربر انجام می‌شود.</p></div>`;
+ case "media":return `<div class="media-stage"><div class="media-placeholder">🎞️</div><h3>پخش‌کننده رسانه KINGOS</h3><p style="font-size:12px;color:#c6ccd7">فایل صوتی یا ویدئویی را انتخاب کنید.</p><input type="file" accept="audio/*,video/*" id="mediaInput"><div id="mediaPlayer"></div></div>`;
+ case "downloads":return downloadsContent();
+ case "systeminfo":return systemInfoContent();
+ case "permissions":return permissionsContent();
+ case "snipping":return `<div style="height:100%;padding:24px;color:#20242b;background:#f7f8fa"><h2>ابزار برش</h2><p style="font-size:13px;color:#68717e">مرورگر برای ضبط صفحه نیازمند اجازه مستقیم شماست.</p><button class="soft-btn" id="captureScreen">شروع ضبط صفحه</button><div id="capturePreview" style="margin-top:18px"></div></div>`;
+ case "camera":return `<div class="media-stage"><div class="media-placeholder">📷</div><h3>دوربین KINGOS</h3><p style="font-size:12px;color:#c6ccd7">برای فعال‌سازی دوربین روی دکمه بزنید.</p><button class="soft-btn" id="cameraStart">فعال‌سازی دوربین</button><video id="cameraVideo" autoplay playsinline style="max-height:65%"></video><button class="soft-btn" id="cameraStop">قطع دوربین</button></div>`;
+ case "music":return `<div class="media-stage"><div class="media-placeholder">🎵</div><h3>موسیقی</h3><input type="file" accept="audio/*" id="musicInput"><div id="musicPlayer"></div></div>`;
+ case "wordpad":return `<div class="notepad"><div class="app-toolbar"><button data-word="save">ذخیره TXT</button><button data-word="download">خروجی TXT</button><label style="font-size:12px">اندازه <select id="wordSize"><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option></select></label></div><textarea id="wordArea" spellcheck="false" placeholder="سند خود را بنویسید..." style="font-family:Segoe UI,Tahoma,Arial;line-height:1.8">${escapeHTML(w.extra.text||"")}</textarea><div class="statusbar">ویرایشگر اسناد KINGOS</div></div>`;
+ case "controlpanel":return `<div style="padding:22px;background:#f7f8fa;color:#20242b;height:100%;overflow:auto"><h2 style="font-weight:500">کنترل پنل</h2><div class="app-launch-grid">${settingsItems.map(x=>`<button class="launch-tile" data-setting="${x[0]}"><span class="glyph">${x[2]}</span>${x[1]}</button>`).join("")}</div></div>`;
+ default:return `<div style="padding:25px;color:#252b35">برنامه آماده است.</div>`;
+ }
+}
+function explorerContent(){return `<div class="explorer"><aside class="explorer-side">
+ <button class="active" data-folder="Home">🏠　خانه</button><div class="side-section">دسترسی سریع</div>
+ <button data-folder="Desktop">🖥️　دسکتاپ</button><button data-folder="Documents">📄　اسناد</button><button data-folder="Downloads">⬇️　بارگیری‌ها</button><button data-folder="Pictures">🖼️　تصاویر</button><button data-folder="Music">🎵　موسیقی</button><button data-folder="Videos">🎬　ویدئوها</button><button data-folder="Recycle Bin">🗑️　سطل بازیافت</button>
+ <div class="side-section">این رایانه</div><button data-folder="This PC">💻　این رایانه</button><button data-folder="Network">🌐　شبکه</button>
+ </aside><main class="explorer-main">
+ <div class="app-toolbar"><button data-filecmd="back" title="بازگشت">‹</button><button data-filecmd="forward" title="جلو">›</button><button data-filecmd="up" title="بالا">↑</button><button data-filecmd="refresh" title="تازه‌سازی">↻</button>
+ <div class="explorer-breadcrumb" id="explorerPath"></div>
+ <input id="fileSearch" placeholder="جست‌وجو در این پوشه" style="max-width:180px;border:1px solid #d9dde4;border-radius:5px;padding:7px;color:#20242b">
+ </div>
+ <div class="app-toolbar explorer-view-tools"><button data-filecmd="newfolder">＋ پوشه جدید</button><button data-filecmd="newfile">＋ سند متنی</button><button data-filecmd="upload">بارگذاری</button><button data-filecmd="rename">تغییر نام</button><button data-filecmd="delete">حذف</button><button data-filecmd="download">دانلود</button><button data-filecmd="restore">بازیابی</button><button data-filecmd="emptybin">خالی‌کردن سطل</button><button data-filecmd="pickfolder">پوشه دستگاه</button><span style="margin-right:auto;font-size:11px;color:#697586">نمایش　▦</span></div>
+ <div class="file-grid" id="fileGrid"></div><div class="statusbar" id="fileStatus">فضای ذخیره‌سازی محلی KINGOS</div>
+ <input id="uploadFiles" type="file" multiple hidden>
+ </main></div>`}
+function settingsContent(){return `<div class="settings-layout"><aside class="settings-nav"><div class="account"><div class="avatar">K</div><div><b style="font-size:13px">KINGOS User</b><small style="display:block;color:#68717e;font-size:10px">حساب محلی</small></div></div><input placeholder="جست‌وجوی تنظیمات" style="width:100%;padding:9px;border:1px solid #d8dce2;border-radius:6px;margin-bottom:12px;color:#222"><div id="settingsNav">${settingsItems.map(x=>`<button data-setting="${x[0]}">${x[2]}　${x[1]}</button>`).join("")}</div></aside><main class="settings-content" id="settingsContent"></main></div>`}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function wireWindow(el,w){
+ el.addEventListener("mousedown",()=>focusWindow(w));
+ el.querySelectorAll("[data-win]").forEach(b=>b.onclick=e=>{e.stopPropagation();const cmd=b.dataset.win;if(cmd==="close"){el.remove();state.windows=state.windows.filter(x=>x.id!==w.id);state.active=state.windows.filter(x=>x.desktop===state.desktop&&!x.min).at(-1)?.id||null;renderTaskbar();save()}if(cmd==="min"){w.min=true;el.classList.add("minimized");renderTaskbar()}if(cmd==="max"){if(!w.max){w.restore={x:el.offsetLeft,y:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight};w.max=true;el.classList.add("maximized")}else{w.max=false;el.classList.remove("maximized");const r=w.restore||{x:w.x,y:w.y,width:w.width,height:w.height};el.style.left=r.x+"px";el.style.top=r.y+"px";el.style.width=r.width+"px";el.style.height=r.height+"px"}}save()});
+ const title=el.querySelector(".win-titlebar");let drag=null,resizing=null;
+ const resizeHandle=el.querySelector(".resize-handle");
+ resizeHandle.addEventListener("mousedown",e=>{if(w.max)return;e.preventDefault();focusWindow(w);resizing={x:e.clientX,y:e.clientY,width:el.offsetWidth,height:el.offsetHeight};});
+ title.addEventListener("mousedown",e=>{if(e.target.closest(".win-controls")||w.max)return;focusWindow(w);drag={x:e.clientX,y:e.clientY,l:el.offsetLeft,t:el.offsetTop}});
+ document.addEventListener("mousemove",e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;el.style.left=Math.max(-el.offsetWidth+100,Math.min(innerWidth-100,drag.l+dx))+"px";el.style.top=Math.max(0,Math.min(innerHeight-90,drag.t+dy))+"px"}if(resizing){el.style.width=Math.max(320,resizing.width+(resizing.x-e.clientX))+"px";el.style.height=Math.max(210,resizing.height+(e.clientY-resizing.y))+"px"}});
+ document.addEventListener("mouseup",e=>{if(resizing){w.width=el.offsetWidth;w.height=el.offsetHeight;resizing=null;save()}if(!drag)return;w.x=el.offsetLeft;w.y=el.offsetTop;drag=null;if(e.clientY<5){w.max=true;el.classList.add("maximized")}else if(e.clientX<8){el.style.left="0";el.style.top="0";el.style.width="50%";el.style.height="100%"}else if(e.clientX>innerWidth-8){el.style.left="50%";el.style.top="0";el.style.width="50%";el.style.height="100%"}save()});
+ title.addEventListener("dblclick",()=>{w.max=!w.max;el.classList.toggle("maximized",w.max)});
+ el.addEventListener("click",e=>handleAppClick(e,w,el));
+ if(w.app==="explorer"){renderFiles(el);const q=el.querySelector("#fileSearch");q.addEventListener("input",()=>renderFiles(el));}
+ if(w.app==="settings")renderSettings(el);
+ if(w.app==="browser")wireBrowser(el,w);
+ if(w.app==="notepad"){const ta=el.querySelector("#noteArea");el.querySelector('[data-note="save"]').onclick=()=>{setSaved("kingos-notes",ta.value);toast("یادداشت ذخیره شد")};el.querySelector('[data-note="new"]').onclick=()=>{if(confirm("سند جدید ایجاد شود؟"))ta.value=""};el.querySelector('[data-note="download"]').onclick=()=>downloadBlob(new Blob([ta.value],{type:"text/plain;charset=utf-8"}),"KINGOS-note.txt")}
+ if(w.app==="terminal")wireTerminal(el);
+ if(w.app==="paint")wirePaint(el);
+ if(w.app==="calendar")renderCalendar(el.querySelector("#appCalendar"));
+ if(w.app==="clock")wireClock(el);
+ if(w.app==="calculator")wireCalc(el);
+ if(w.app==="media")wireMedia(el,w);
+ if(w.app==="photos"&&w.extra.fileId)loadPhotoWindow(w);
+ if(w.app==="music")wireMusic(el);
+ if(w.app==="camera")wireCamera(el);
+ if(w.app==="snipping")wireSnipping(el);
+ if(w.app==="downloads")renderDownloads(el);
+ if(w.app==="systeminfo")wireSystemInfo(el);
+ if(w.app==="permissions")wirePermissions(el);
+ if(w.app==="taskmgr")renderTaskManager(el);
+ if(w.app==="wordpad")wireWordpad(el,w);
+ if(w.app==="controlpanel")el.querySelectorAll("[data-setting]").forEach(b=>b.onclick=()=>{const sw=state.windows.find(x=>x.app==="settings");const target=sw||openApp("settings");setTimeout(()=>renderSettings(document.getElementById(target.id),b.dataset.setting),20)});
+}
+function handleAppClick(e,w,el){
+ const focus=e.target.closest("[data-focuswin]");if(focus){const target=state.windows.find(x=>x.id===focus.dataset.focuswin);if(target)focusWindow(target);return}
+ const ins=e.target.closest("[data-install]");if(ins){const id=ins.dataset.install;if(!state.installedApps.includes(id)){state.installedApps.push(id);save();toast("برنامه به فهرست KINGOS افزوده شد.");ins.textContent="اجرا";}else{openApp(id)}return}
+ const launch=e.target.closest("[data-launch]");if(launch){openApp(launch.dataset.launch);return}
+ const folder=e.target.closest("[data-folder]");if(folder){state.currentFolder=folder.dataset.folder;fsCurrent=folder.dataset.folder;renderFiles(el);return}
+ const fcmd=e.target.closest("[data-filecmd]");if(fcmd){fileCommand(fcmd.dataset.filecmd,el);return}
+ if(e.target.closest("[data-filepick]"))el.querySelector("#photoInput")?.click();
+ if(e.target.id==="photoInput")e.target.onchange=()=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);el.querySelector("#photoPreview").innerHTML=`<img src="${url}" style="max-width:90%;max-height:240px;margin-top:16px;border-radius:8px">`};
+}
+let fsDbPromise=null, fsSelected=null, fsCurrent="Home", fsHistory=["Home"], fsHistIndex=0, fsFallbackStore=[], fsFallbackNotice=false;
+function openFsDb(){
+ if(fsDbPromise)return fsDbPromise;
+ fsDbPromise=new Promise((resolve,reject)=>{
+  if(!("indexedDB" in window)){reject(new Error("IndexedDB پشتیبانی نمی‌شود"));return}
+  const req=indexedDB.open("KINGOS-FileSystem",2);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("files")){const st=db.createObjectStore("files",{keyPath:"id"});st.createIndex("folder","folder",{unique:false});st.createIndex("name","name",{unique:false})}};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ return fsDbPromise;
+}
+async function fsAction(mode,value){
+ try{
+  const db=await openFsDb();
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction("files",mode==="get"||mode==="list"?"readonly":"readwrite"),st=tx.objectStore("files");
+   let req;
+   if(mode==="list")req=st.getAll();
+   else if(mode==="get")req=st.get(value);
+   else if(mode==="put")req=st.put(value);
+   else if(mode==="delete")req=st.delete(value);
+   else if(mode==="clear")req=st.clear();
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+ }catch(err){
+  if(!fsFallbackNotice){fsFallbackNotice=true;toast("ذخیره‌سازی پایدار در این محیط محدود است؛ فایل‌ها فعلاً در حافظه همین نشست نگهداری می‌شوند.")}
+  if(mode==="list")return fsFallbackStore.slice();
+  if(mode==="get")return fsFallbackStore.find(x=>x.id===value);
+  if(mode==="put"){const i=fsFallbackStore.findIndex(x=>x.id===value.id);if(i>=0)fsFallbackStore[i]=value;else fsFallbackStore.push(value);return value.id}
+  if(mode==="delete"){fsFallbackStore=fsFallbackStore.filter(x=>x.id!==value);return}
+  if(mode==="clear"){fsFallbackStore=[];return}
+ }
+}
+function formatBytes(n){if(!n)return "۰ بایت";const units=["B","KB","MB","GB"];let i=0,v=n;while(v>=1024&&i<3){v/=1024;i++}return (i===0?String(v):v.toFixed(1))+" "+units[i]}
+function iconForFile(f){if(f.type==="folder")return "📁";const ext=(f.name.split(".").pop()||"").toLowerCase();if(["png","jpg","jpeg","gif","webp","svg"].includes(ext))return "🖼️";if(["mp3","wav","ogg","m4a"].includes(ext))return "🎵";if(["mp4","webm","mov"].includes(ext))return "🎞️";if(ext==="pdf")return "📕";if(["txt","md","json","csv"].includes(ext))return "📄";if(["zip","rar","7z"].includes(ext))return "🗜️";return "📄"}
+async function renderFiles(el){
+ const grid=el.querySelector("#fileGrid");if(!grid)return;
+ fsCurrent=state.currentFolder||"Home";
+ const folders=["Desktop","Documents","Downloads","Pictures","Music","Videos","Recycle Bin","This PC","Network"];
+ let records=[];
+ try{records=(await fsAction("list")).filter(f=>fsCurrent==="Recycle Bin"?!!f.deletedAt:f.folder===fsCurrent&&!f.deletedAt)}catch(e){toast("فضای فایل محلی در دسترس نیست.");}
+ let items=fsCurrent==="Home"?folders.map((name,i)=>({id:"virtual-"+name,name,icon:["🖥️","📄","⬇️","🖼️","🎵","🎬","🗑️","💻","🌐"][i],type:"folder",virtual:true})).concat(records):records;
+ if(fsCurrent==="This PC"){items=folders.filter(x=>!["This PC","Network"].includes(x)).map(name=>({id:"virtual-"+name,name,icon:"📁",type:"folder",virtual:true}))}
+ const q=(el.querySelector("#fileSearch")?.value||"").toLowerCase();
+ items=items.filter(f=>f.name.toLowerCase().includes(q));
+ grid.innerHTML=items.map(f=>`<div class="file-item ${fsSelected===f.id?"selected":""}" data-file-id="${escapeHTML(f.id)}" data-file-name="${escapeHTML(f.name)}" data-file-type="${f.type||"file"}"><span class="glyph">${f.icon||iconForFile(f)}</span><span>${escapeHTML(f.name)}</span><span class="file-size">${f.type==="folder"?"پوشه":formatBytes(f.size)}</span></div>`).join("")||'<div style="color:#7a8493;font-size:12px;padding:15px">این پوشه خالی است.</div>';
+ const path=el.querySelector("#explorerPath");path.innerHTML=`<button data-folder="Home">خانه</button>　›　<span>${escapeHTML(fsCurrent)}</span>`;
+ el.querySelector("#fileStatus").textContent=`${items.length} مورد　 ·　 فضای محلی مرورگر`;
+ grid.querySelectorAll(".file-item").forEach(item=>{
+  item.addEventListener("click",()=>{fsSelected=item.dataset.fileId;grid.querySelectorAll(".file-item").forEach(x=>x.classList.toggle("selected",x===item));});
+  item.addEventListener("dblclick",()=>openFsItem(item.dataset.fileId,item.dataset.fileType,item.dataset.fileName));
+  item.addEventListener("contextmenu",e=>{e.preventDefault();fsSelected=item.dataset.fileId;showContext(e.clientX,e.clientY,[{label:"بازکردن",fn:()=>openFsItem(item.dataset.fileId,item.dataset.fileType,item.dataset.fileName)},{label:"تغییر نام",fn:()=>renameFsItem(item.dataset.fileId,el)},{label:"دانلود",fn:()=>downloadFsItem(item.dataset.fileId)},{label:"حذف",fn:()=>deleteFsItem(item.dataset.fileId,el)}])});
+ });
+}
+async function openFsItem(id,type,name){
+ if(type==="folder"){state.currentFolder=name;fsCurrent=name;fsHistory=fsHistory.slice(0,fsHistIndex+1);fsHistory.push(name);fsHistIndex++;$$(".app-window").filter(x=>x.querySelector("#fileGrid")).forEach(x=>renderFiles(x));return}
+ try{
+  const f=await fsAction("get",id);if(!f)return;
+  const url=URL.createObjectURL(f.blob),ext=(f.name.split(".").pop()||"").toLowerCase();
+  if(f.blob.type.startsWith("image/")){const w=openApp("photos",{fileId:id});setTimeout(()=>loadPhotoWindow(w),80)}
+  else if(f.blob.type.startsWith("audio/")||f.blob.type.startsWith("video/")){const w=openApp("media",{fileId:id});setTimeout(()=>loadMediaWindow(w),80)}
+  else if(f.blob.type.startsWith("text/")||["txt","md","json","csv","log","html","css","js"].includes(ext)){const text=await f.blob.text();const editor=openApp("wordpad",{text,filename:f.name,fileId:id});if(editor){editor.title=f.name;const title=document.getElementById(editor.id)?.querySelector(".win-title span:last-child");if(title)title.textContent=f.name;}}
+  else{const a=document.createElement("a");a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);toast("فایل برای دانلود آماده شد.");}
+ }catch(e){toast("بازکردن فایل ناموفق بود: "+e.message)}
+}
+async function renameFsItem(id,el){
+ const item=await fsAction("get",id);if(!item)return;const name=prompt("نام جدید:",item.name);if(!name||name===item.name)return;item.name=name;item.modified=Date.now();await fsAction("put",item);renderFiles(el);toast("نام فایل تغییر کرد.");
+}
+async function deleteFsItem(id,el){
+ const item=await fsAction("get",id);if(!item)return;
+ if(!confirm("این مورد به سطل بازیافت منتقل شود؟"))return;
+ if(fsCurrent==="Recycle Bin"){await fsAction("delete",id);toast("مورد برای همیشه حذف شد.")}
+ else{item.originalFolder=item.folder;item.folder="Recycle Bin";item.deletedAt=Date.now();await fsAction("put",item);toast("مورد به سطل بازیافت منتقل شد.")}
+ fsSelected=null;renderFiles(el);
+}
+async function restoreFsItem(id,el){
+ const item=await fsAction("get",id);if(!item||!item.deletedAt)return;
+ item.folder=item.originalFolder||"Home";delete item.originalFolder;delete item.deletedAt;await fsAction("put",item);fsSelected=null;renderFiles(el);toast("مورد بازیابی شد.");
+}
+async function emptyRecycleBin(){
+ const all=await fsAction("list"),removed=all.filter(x=>x.deletedAt);
+ if(!removed.length){toast("سطل بازیافت خالی است.");return}
+ if(!confirm(`حذف دائمی ${removed.length} مورد؟`))return;
+ for(const x of removed)await fsAction("delete",x.id);
+ toast("سطل بازیافت خالی شد.");
+}
+async function downloadFsItem(id){
+ const f=await fsAction("get",id);if(!f)return;const url=URL.createObjectURL(f.blob),a=document.createElement("a");a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function fileCommand(cmd,el){
+ if(cmd==="newfolder"||cmd==="newfile"){
+  const name=prompt(cmd==="newfolder"?"نام پوشه جدید:":"نام سند جدید:");if(!name)return;
+  const rec={id:"fs-"+Date.now()+"-"+Math.random().toString(16).slice(2),name,folder:fsCurrent,type:cmd==="newfolder"?"folder":"file",size:0,modified:Date.now(),blob:new Blob([cmd==="newfile"?"":""],{type:"text/plain"}),icon:cmd==="newfolder"?"📁":"📄"};
+  await fsAction("put",rec);renderFiles(el);toast(cmd==="newfolder"?"پوشه ساخته شد.":"سند ساخته شد.");
+ }
+ if(cmd==="upload")el.querySelector("#uploadFiles").click();
+ if(cmd==="back"){if(fsHistIndex>0){fsHistIndex--;fsCurrent=fsHistory[fsHistIndex];state.currentFolder=fsCurrent;renderFiles(el)}}
+ if(cmd==="forward"){if(fsHistIndex<fsHistory.length-1){fsHistIndex++;fsCurrent=fsHistory[fsHistIndex];state.currentFolder=fsCurrent;renderFiles(el)}}
+ if(cmd==="up"){fsCurrent="Home";state.currentFolder="Home";renderFiles(el)}
+ if(cmd==="refresh")renderFiles(el);
+ if(cmd==="rename"&&fsSelected)renameFsItem(fsSelected,el);
+ if(cmd==="delete"&&fsSelected)deleteFsItem(fsSelected,el);
+ if(cmd==="download"&&fsSelected)downloadFsItem(fsSelected);
+ if(cmd==="restore"&&fsSelected)restoreFsItem(fsSelected,el);
+ if(cmd==="emptybin")emptyRecycleBin().then(()=>renderFiles(el));
+ if(cmd==="pickfolder"){
+  if(!window.showDirectoryPicker){toast("انتخاب پوشه دستگاه در این مرورگر پشتیبانی نمی‌شود.");}
+  else window.showDirectoryPicker({mode:"read"}).then(async handle=>{
+   let count=0;for await(const [name,entry] of handle.entries()){if(entry.kind==="file"){const f=await entry.getFile();await fsAction("put",{id:"fs-"+Date.now()+"-"+Math.random().toString(16).slice(2),name,folder:"Home",type:"file",size:f.size,mime:f.type,modified:f.lastModified,blob:f,icon:iconForFile(f)});count++}else{await fsAction("put",{id:"fs-dir-"+Date.now()+"-"+Math.random().toString(16).slice(2),name,folder:"Home",type:"folder",size:0,modified:Date.now(),blob:new Blob([]),icon:"📁"});}}
+   fsCurrent="Home";state.currentFolder="Home";renderFiles(el);pushNotification("فایل اکسپلورر",`${count} فایل از پوشه انتخاب‌شده وارد شد.`);
+  }).catch(()=>toast("انتخاب پوشه لغو شد."));
+ }
+ const input=el.querySelector("#uploadFiles");
+ input.onchange=async()=>{
+  const chosen=Array.from(input.files),count=chosen.length;for(const f of chosen){const rec={id:"fs-"+Date.now()+"-"+Math.random().toString(16).slice(2),name:f.name,folder:fsCurrent,type:"file",size:f.size,mime:f.type,modified:Date.now(),blob:f,icon:iconForFile(f)};await fsAction("put",rec)}
+  input.value="";renderFiles(el);pushNotification("فایل اکسپلورر",`${count} فایل به فضای KINGOS افزوده شد.`);
+ };
+}
+function renderSettings(el,section="system"){
+ const content=el.querySelector("#settingsContent");if(!content)return;el.dataset.settingsSection=section;
+ const info=settingsItems.find(x=>x[0]===section)||settingsItems[0];
+ $$("#settingsNav button").forEach(b=>b.classList.toggle("active",b.dataset.setting===section));
+ let body="";
+ const card=(title,desc,control="")=>`<div class="setting-card"><div><b>${title}</b><small>${desc}</small></div>${control}</div>`;
+ const toggle=(key,on)=>`<button class="toggle ${on?"on":""}" data-setting-toggle="${key}" aria-label="تغییر"></button>`;
+ const select=(id,choices,value)=>`<select id="${id}">${choices.map(x=>`<option value="${x[0]}" ${x[0]===value?"selected":""}>${x[1]}</option>`).join("")}</select>`;
+ const tile=(title,value,desc)=>`<div class="system-tile"><small>${title}</small><b>${value}</b><small>${desc||""}</small></div>`;
+ if(section==="system"){
+  body=`<div class="system-hero"><h2>سیستم</h2><p style="font-size:12px;color:#586779;margin:0">مدیریت اطلاعات و تجربه دسکتاپ KINGOS</p></div><div class="system-grid">
+  ${tile("نام محیط","KINGOS Web Shell","نسخه مستقل وب")}
+  ${tile("مرورگر",navigator.userAgent.slice(0,54)+"…","موتور مرورگر میزبان")}
+  ${tile("اندازه صفحه",innerWidth+" × "+innerHeight,"پیکسل")}
+  ${tile("وضعیت اتصال",navigator.onLine?"آنلاین":"آفلاین","وضعیت شبکه مرورگر")}
+  ${tile("زبان",navigator.language||"نامشخص","زبان مرورگر")}
+  ${tile("هسته پردازشی",navigator.hardwareConcurrency||"نامشخص","تعداد منطقی گزارش‌شده")}
+  </div>`+
+  card("نمایشگر","اندازه فونت، وضوح و چیدمان را از بخش شخصی‌سازی تغییر بده.",`<button class="soft-btn" data-goto="personalization">بازکردن تنظیمات نمایش</button>`)+
+  card("ذخیره‌سازی","مشاهده فضای ذخیره‌سازی این سایت.",`<button class="soft-btn" data-goto="storage">مشاهده فضای ذخیره‌سازی</button>`)+
+  card("اطلاعات دستگاه","نمایش مشخصات بیشتر",`<button class="soft-btn" data-launch="systeminfo">بازکردن اطلاعات سیستم</button>`);
+ }else if(section==="personalization"){
+  body=card("حالت تاریک","تغییر ظاهر پنل‌ها و منوی شروع",toggle("dark",state.settings.dark))+
+  card("رنگ تأکیدی","رنگ عناصر فعال",`<input type="color" id="accentColor" value="${state.settings.accent}">`)+
+  card("تصویر پس‌زمینه","انتخاب پس‌زمینه دسکتاپ",select("wallpaper",[["bloom","Bloom آبی"],["dark","تیره"],["sunset","غروب"],["forest","جنگل"],["solid","یکدست"]],state.settings.wallpaper||"bloom"))+
+  card("جای نوار وظیفه","پایین، بالا، چپ یا راست",select("taskbarPosition",[["bottom","پایین"],["top","بالا"],["left","چپ"],["right","راست"]],state.settings.taskbarPosition))+
+  card("تراز آیکون‌ها","وسط یا چپ",select("taskbarAlign",[["center","وسط"],["left","چپ"]],state.settings.taskbarAlign))+
+  card("اندازه منوی Start","ارتفاع پنل شروع",select("startSize",[["small","کوچک"],["normal","معمولی"],["large","بزرگ"]],state.settings.startSize))+
+  card("اندازه نوشته‌ها","درصد اندازه فونت رابط",`<input id="fontScale" type="range" min="85" max="125" step="5" value="${state.settings.fontScale||100}"><span id="fontScaleValue">${state.settings.fontScale||100}%</span>`)+
+  card("نمایش برنامه‌های سنجاق‌شده","برنامه‌های دلخواه در Start",toggle("showPinned",state.settings.showPinned))+
+  card("نمایش پیشنهادها","موارد اخیر در Start",toggle("showRecent",state.settings.showRecent))+
+  card("شفافیت پنل‌ها","افکت شیشه‌ای (در صورت پشتیبانی مرورگر)",toggle("transparency",state.settings.transparency!==false))+
+  card("کاهش حرکت‌ها","کاهش انیمیشن رابط",toggle("reduceMotion",!!state.settings.reduceMotion))+
+  card("کنتراست بالا","تقویت تضاد رنگی",toggle("highContrast",!!state.settings.highContrast));
+ }else if(section==="network"){
+  body=card("وضعیت اتصال اینترنت",navigator.onLine?"مرورگر آنلاین است":"مرورگر آفلاین است",`<span class="value">${navigator.onLine?"ONLINE":"OFFLINE"}</span>`)+
+  card("Wi-Fi","فقط وضعیت نمایشی رابط؛ کنترل رادیوی Wi-Fi در اختیار وب‌اپ نیست.",toggle("wifi",state.toggles.wifi))+
+  card("حالت هواپیما","وضعیت نمایشی",toggle("airplane",state.toggles.airplane))+
+  card("VPN","این گزینه VPN سیستم را روشن نمی‌کند.",toggle("vpn",state.toggles.vpn))+
+  card("نمایش جزئیات شبکه","اطلاعات اتصال در صورت پشتیبانی مرورگر",`<button class="soft-btn" data-networkinfo>نمایش اطلاعات</button><span id="networkDetails"></span>`);
+ }else if(section==="bluetooth"||section==="devices"){
+  body=card("Bluetooth","وضعیت نمایشی اتصال Bluetooth",toggle("bluetooth",state.toggles.bluetooth))+
+  card("افزودن دستگاه Bluetooth","مرورگرهای سازگار پنجره انتخاب دستگاه نشان می‌دهند.",`<button class="soft-btn" data-device>افزودن دستگاه</button>`)+
+  card("دوربین و میکروفون","فهرست دستگاه‌های رسانه‌ای در صورت اجازه مرورگر",`<button class="soft-btn" data-enumerate>بررسی دستگاه‌ها</button><span id="deviceList"></span>`)+
+  card("دستگاه‌های HID و USB","پشتیبانی به مرورگر و سیستم میزبان وابسته است.",`<button class="soft-btn" data-usb>انتخاب دستگاه USB</button>`);
+ }else if(section==="apps"){
+  body=apps.map(a=>card(a.name,a.desc,`<button class="soft-btn" data-launch="${a.id}">اجرا</button>`)).join("");
+ }else if(section==="accounts"){
+  body=card("حساب KINGOS User","حساب محلی در همین مرورگر",`<button class="soft-btn" data-account>مدیریت حساب</button>`)+
+  card("همگام‌سازی ابری","برای ورود چنددستگاهی به سرور و سیستم احراز هویت نیاز است.",`<span class="value">پیکربندی نشده</span>`)+
+  card("پشتیبان‌گیری تنظیمات","خروجی گرفتن از تنظیمات قابل‌ذخیره",`<button class="soft-btn" data-exportsettings>دریافت فایل پشتیبان</button>`);
+ }else if(section==="privacy"||section==="security"){
+  body=card("مدیریت مجوزها","درخواست دسترسی با تأیید مستقیم مرورگر",`<button class="soft-btn" data-launch="permissions">مرکز مجوزها</button>`)+
+  card("قفل صفحه","قفل نمایشی محیط KINGOS",`<button class="soft-btn" data-lock>قفل‌کردن اکنون</button>`)+
+  card("پاک‌کردن داده‌های محلی","حذف تاریخچه وب و تنظیمات محلی؛ فایل‌های IndexedDB جداگانه هستند.",`<button class="soft-btn" data-clearhistory>پاک‌کردن تاریخچه</button>`);
+ }else if(section==="storage"){
+  body=card("فضای ذخیره‌سازی","اطلاعات IndexedDB و Local Storage سایت",`<button class="soft-btn" data-storage>محاسبه فضا</button><span id="storageUsage"></span>`)+
+  card("فضای فایل KINGOS","فایل‌های واردشده در مرورگر",`<button class="soft-btn" data-launch="explorer">بازکردن فایل اکسپلورر</button>`)+
+  card("دریافت پشتیبان فایل‌ها","دریافت فهرست فایل‌ها (بدون محتوای فایل‌های حجیم)",`<button class="soft-btn" data-exportfiles>خروجی فهرست فایل‌ها</button>`);
+ }else if(section==="update"){
+  body=card("به‌روزرسانی KINGOS","نسخه پوسته وب",`<button class="soft-btn" data-checkupdate>بررسی نسخه</button>`)+
+  card("نسخه نصب‌شده","KINGOS Windows Shell · Pro 2.0",`<span class="value">2.0.0</span>`)+
+  card("به‌روزرسانی خودکار","برای دریافت نسخه‌های جدید باید فایل/میزبانی به‌روز شود.");
+ }else if(section==="time"){
+  body=card("زمان فعلی",new Date().toLocaleString(),"زمان محلی سیستم میزبان")+
+  card("زبان رابط","فارسی / راست‌به‌چپ",`<span class="value">fa-IR</span>`)+
+  card("قالب تاریخ","قالب نمایش زمان مرورگر میزبان");
+ }else if(section==="accessibility"){
+  body=card("کنتراست بالا","افزایش وضوح عناصر",toggle("highContrast",!!state.settings.highContrast))+
+  card("کاهش حرکت","کاهش انیمیشن‌ها",toggle("reduceMotion",!!state.settings.reduceMotion))+
+  card("اندازه نوشته","تغییر اندازه رابط",`<input id="fontScale" type="range" min="85" max="125" step="5" value="${state.settings.fontScale||100}"><span id="fontScaleValue">${state.settings.fontScale||100}%</span>`);
+ }else if(section==="gaming"){
+  body=card("حالت بازی","اولویت‌بندی نمایشی پنجره‌های تمام‌صفحه",toggle("gameMode",!!state.settings.gameMode))+
+  card("نمای تمام‌صفحه","استفاده از کل فضای قابل‌نمایش",`<button class="soft-btn" data-fullscreen>ورود به تمام‌صفحه</button>`);
+ }else{
+  body=card("تنظیمات "+info[1],"این بخش در محیط وب به سطح دسترسی مرورگر محدود است.")+
+  card("راهنمای قابلیت‌ها","برای اجرای قابلیت‌های سخت‌افزاری باید API مرورگر و مجوز کاربر پشتیبانی شوند.",`<button class="soft-btn" data-launch="help">راهنما</button>`);
+ }
+ content.innerHTML=`<h2>${info[2]}　${info[1]}</h2><p style="font-size:12px;color:#68717e;margin:-8px 0 18px">تنظیمات محیط KINGOS · بعضی کنترل‌ها نمایشی یا وابسته به مرورگر میزبان هستند.</p>${body}`;
+}
+function pushNotification(title,message){
+ state.notifications.unshift({id:Date.now()+Math.random(),title,message,time:new Date().toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})});
+ state.notifications=state.notifications.slice(0,30);save();renderNotifications();
+}
+function renderNotifications(){
+ const list=$("#notificationList");if(!list)return;
+ list.innerHTML=state.notifications.map(n=>`<div class="desktop-notification"><div style="display:flex;justify-content:space-between;gap:8px"><b>${escapeHTML(n.title)}</b><small>${escapeHTML(n.time||"")}</small></div><p>${escapeHTML(n.message)}</p></div>`).join("")||'<div class="notification">اعلانی وجود ندارد.</div>';
+}
+function browserContent(w,url){
+ if(!w.extra)w.extra={};
+ if(!Array.isArray(w.extra.tabs)||!w.extra.tabs.length)w.extra.tabs=[{id:"tab1",url:w.extra.url||"",title:w.extra.url?new URL(w.extra.url).hostname:"صفحه جدید"}];
+ if(typeof w.extra.activeTab!=="number")w.extra.activeTab=0;
+ const t=w.extra.tabs[Math.min(w.extra.activeTab,w.extra.tabs.length-1)];
+ return `<div class="browser-app"><div class="browser-tabs" id="browserTabs-${w.id}"></div><div class="browser-toolbar">
+ <button class="browser-icon" data-browser="back" title="بازگشت">←</button><button class="browser-icon" data-browser="forward" title="جلو">→</button><button class="browser-icon" data-browser="reload" title="تازه‌سازی">↻</button><button class="browser-icon" data-browser="home" title="خانه">⌂</button>
+ <input id="browserUrl-${w.id}" value="${escapeHTML(t.url||"")}" placeholder="جست‌وجو یا نشانی وب" dir="ltr">
+ <button class="browser-icon" data-browser="favorite" title="افزودن به علاقه‌مندی‌ها">☆</button><button class="browser-icon" data-browser="go" title="رفتن">↵</button>
+ </div><div class="browser-hint"><span>مرورگر داخلی KINGOS · بعضی سایت‌ها iframe را مسدود می‌کنند.</span><span><button class="soft-btn" data-browser="favorites">علاقه‌مندی‌ها</button> <button class="soft-btn" data-browser="history">تاریخچه</button></span></div><div id="browserStage-${w.id}" style="flex:1;min-height:0;position:relative"></div></div>`;
+}
+function browserCurrent(w){return w.extra.tabs[w.extra.activeTab]}
+function browserRender(w,el){
+ const tabs=el.querySelector(`#browserTabs-${w.id}`),stage=el.querySelector(`#browserStage-${w.id}`),input=el.querySelector(`#browserUrl-${w.id}`);
+ tabs.innerHTML=w.extra.tabs.map((t,i)=>`<button class="browser-tab ${i===w.extra.activeTab?"active":""}" data-tab-index="${i}"><span>🌐</span><span>${escapeHTML(t.title||"صفحه جدید")}</span><button data-close-tab="${i}">×</button></button>`).join("")+`<button class="new-tab" data-browser="newtab">＋</button>`;
+ const t=browserCurrent(w);input.value=t.url||"";
+ if(t.url){
+  stage.innerHTML=`<iframe id="browserFrame-${w.id}" src="${escapeHTML(t.url)}" style="width:100%;height:100%;border:0;background:#fff" sandbox="allow-forms allow-scripts allow-same-origin allow-downloads allow-modals allow-presentation" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+ }else{
+  const favs=state.favorites.slice(0,8);
+  stage.innerHTML=`<div class="browser-home"><div style="font-size:38px">🌐</div><h2 style="font-weight:500">KINGOS Browser</h2><p style="font-size:12px;color:#657287">جست‌وجو در اینترنت یا واردکردن آدرس وب</p><div class="search"><input id="browserHomeSearch-${w.id}" placeholder="جست‌وجو یا نشانی وب"><button data-browser="homego">جست‌وجو</button></div><div class="browser-favorites">${favs.map((f,i)=>`<button data-fav-index="${i}"><b>${escapeHTML(f.title||f.url)}</b><small style="display:block;font-size:10px;color:#68768a;direction:ltr">${escapeHTML(f.url)}</small></button>`).join("")}</div></div>`;
+  const q=stage.querySelector("input");q.focus();
+ }
+}
+function browserNavigate(w,el,value){
+ let u=String(value||"").trim();if(!u)return;
+ if(!/^https?:\/\//i.test(u)){if(u.includes(".")&&!u.includes(" "))u="https://"+u;else u="https://www.bing.com/search?q="+encodeURIComponent(u)}
+ try{const parsed=new URL(u);if(!["http:","https:"].includes(parsed.protocol))throw 0;}catch(e){toast("آدرس معتبر نیست.");return}
+ const t=browserCurrent(w);t.url=u;t.title=new URL(u).hostname;state.browserHistory.unshift({url:u,title:t.title,time:Date.now()});state.browserHistory=state.browserHistory.slice(0,100);save();browserRender(w,el);
+}
+function wireBrowser(el,w){
+ if(!w.extra.tabs?.length)w.extra.tabs=[{id:"tab1",url:"",title:"صفحه جدید"}];
+ browserRender(w,el);
+ el.addEventListener("click",e=>{
+  const tab=e.target.closest("[data-tab-index]");if(tab&&!e.target.closest("[data-close-tab]")){w.extra.activeTab=Number(tab.dataset.tabIndex);browserRender(w,el);return}
+  const close=e.target.closest("[data-close-tab]");if(close){const i=Number(close.dataset.closeTab);w.extra.tabs.splice(i,1);if(!w.extra.tabs.length)w.extra.tabs=[{id:"tab"+Date.now(),url:"",title:"صفحه جدید"}];w.extra.activeTab=Math.max(0,Math.min(w.extra.activeTab,w.extra.tabs.length-1));browserRender(w,el);return}
+  const fav=e.target.closest("[data-fav-index]");if(fav){const f=state.favorites[Number(fav.dataset.favIndex)];if(f)browserNavigate(w,el,f.url);return}
+  const b=e.target.closest("[data-browser]");if(!b)return;const action=b.dataset.browser,t=browserCurrent(w),frame=el.querySelector("iframe");
+  if(action==="newtab"){w.extra.tabs.push({id:"tab"+Date.now(),url:"",title:"صفحه جدید"});w.extra.activeTab=w.extra.tabs.length-1;browserRender(w,el)}
+  if(action==="go")browserNavigate(w,el,el.querySelector(`#browserUrl-${w.id}`).value);
+  if(action==="home"){t.url="";t.title="صفحه جدید";browserRender(w,el)}
+  if(action==="homego")browserNavigate(w,el,el.querySelector(`#browserHomeSearch-${w.id}`).value);
+  if(action==="reload"&&frame){frame.src=frame.src}
+  if(action==="back"&&frame){try{frame.contentWindow.history.back()}catch(e){toast("بازگشت در این سایت محدود شده است.")}}
+  if(action==="forward"&&frame){try{frame.contentWindow.history.forward()}catch(e){toast("جلو رفتن در این سایت محدود شده است.")}}
+  if(action==="favorite"&&t.url){if(!state.favorites.some(x=>x.url===t.url)){state.favorites.unshift({url:t.url,title:t.title});state.favorites=state.favorites.slice(0,40);save();toast("به علاقه‌مندی‌ها اضافه شد.")}else toast("این سایت قبلاً ذخیره شده است.")}
+  if(action==="favorites"){const lines=state.favorites.map(x=>x.title+" — "+x.url).join("\\n");alert(lines||"موردی ذخیره نشده است.")}
+  if(action==="history"){const lines=state.browserHistory.slice(0,25).map(x=>x.title+" — "+x.url).join("\\n");alert(lines||"تاریخچه خالی است.")}
+ });
+ el.querySelector(`#browserUrl-${w.id}`).addEventListener("keydown",e=>{if(e.key==="Enter")browserNavigate(w,el,e.target.value)});
+}
+function downloadsContent(){return `<div style="padding:20px;background:#f7f8fa;color:#20242b;height:100%;overflow:auto"><h2>مدیریت بارگیری‌ها</h2><p style="font-size:12px;color:#6b7584">فهرست فایل‌هایی که در فضای فایل KINGOS وارد کرده‌اید.</p><div id="downloadsList"></div></div>`}
+async function renderDownloads(el){
+ const list=el.querySelector("#downloadsList");if(!list)return;
+ try{const all=await fsAction("list");const files=all.filter(x=>x.type!=="folder");list.innerHTML=files.map(f=>`<div class="setting-card"><div><b>${escapeHTML(f.name)}</b><small>${formatBytes(f.size)} · ${new Date(f.modified||Date.now()).toLocaleString("fa-IR")}</small></div><button class="soft-btn" data-download-file="${f.id}">دانلود</button></div>`).join("")||"<p>فایلی وارد نشده است.</p>";list.querySelectorAll("[data-download-file]").forEach(b=>b.onclick=()=>downloadFsItem(b.dataset.downloadFile))}catch(e){list.textContent="فضای فایل در دسترس نیست."}
+}
+function systemInfoContent(){return `<div style="padding:20px;background:#f6f8fb;color:#26303b;height:100%;overflow:auto"><div class="system-hero"><h2>اطلاعات سیستم</h2><p style="font-size:12px;color:#687586">اطلاعاتی که مرورگر میزبان در اختیار KINGOS قرار می‌دهد.</p></div><div class="system-grid" id="systemInfoGrid"></div><button class="soft-btn" id="refreshSystemInfo" style="margin-top:14px">تازه‌سازی</button></div>`}
+function wireSystemInfo(el){
+ const grid=el.querySelector("#systemInfoGrid");const render=()=>{
+ const values=[["مرورگر",navigator.userAgent],["سیستم‌عامل میزبان",navigator.platform||"نامشخص"],["زبان",navigator.language],["هسته پردازشی",navigator.hardwareConcurrency||"نامشخص"],["حافظه گزارش‌شده",navigator.deviceMemory?navigator.deviceMemory+" GB":"نامشخص"],["اندازه صفحه",innerWidth+" × "+innerHeight],["اتصال",navigator.onLine?"آنلاین":"آفلاین"],["کوکی‌ها",navigator.cookieEnabled?"فعال":"غیرفعال"],["زمان محلی",new Date().toLocaleString()],["نوع دستگاه","تخمینی توسط مرورگر"]];
+ grid.innerHTML=values.map(x=>`<div class="system-tile"><small>${escapeHTML(x[0])}</small><b style="font-size:11px">${escapeHTML(String(x[1]))}</b></div>`).join("");
+ };render();el.querySelector("#refreshSystemInfo").onclick=render;
+}
+function permissionsContent(){return `<div style="padding:20px;color:#26303b;background:#f7f8fa;height:100%;overflow:auto"><h2>مجوزها و حریم خصوصی</h2><p style="font-size:12px;color:#687586">هر مجوز تنها پس از اقدام کاربر و تأیید مرورگر درخواست می‌شود.</p><div id="permissionRows"></div><button class="soft-btn" id="refreshPermissions">تازه‌سازی وضعیت</button></div>`}
+function wirePermissions(el){
+ const rows=el.querySelector("#permissionRows");
+ const items=[["geolocation","موقعیت مکانی"],["notifications","اعلان‌ها"],["camera","دوربین"],["microphone","میکروفون"],["clipboard-read","خواندن کلیپ‌بورد"],["clipboard-write","نوشتن کلیپ‌بورد"]];
+ const render=async()=>{
+  rows.innerHTML="";
+  for(const [name,label] of items){
+   let status="نامشخص";try{if(navigator.permissions){const p=await navigator.permissions.query({name});status=p.state}}catch(e){}
+   const row=document.createElement("div");row.className="permission-row";row.innerHTML=`<span><b>${label}</b><small style="display:block;color:#687586;margin-top:4px">${status}</small></span><button class="soft-btn" data-perm="${name}">درخواست مجوز</button>`;rows.appendChild(row);
+  }
+ };
+ rows.onclick=async e=>{
+  const b=e.target.closest("[data-perm]");if(!b)return;const n=b.dataset.perm;
+  try{
+   if(n==="geolocation"){navigator.geolocation.getCurrentPosition(()=>toast("موقعیت مکانی مجاز شد."),x=>toast("مجوز موقعیت مکانی صادر نشد: "+x.message))}
+   else if(n==="notifications"&&"Notification"in window){const r=await Notification.requestPermission();toast("وضعیت اعلان: "+r)}
+   else if(n==="camera"||n==="microphone"){const stream=await navigator.mediaDevices.getUserMedia(n==="camera"?{video:true}:{audio:true});stream.getTracks().forEach(t=>t.stop());toast("مجوز پذیرفته شد و جریان رسانه بسته شد.")}
+   else if(n==="clipboard-read"){await navigator.clipboard.readText();toast("خواندن کلیپ‌بورد مجاز شد.")}
+   else if(n==="clipboard-write"){await navigator.clipboard.writeText("KINGOS");toast("نوشتن کلیپ‌بورد مجاز شد.")}
+   await render();
+  }catch(err){toast("مجوز صادر نشد: "+(err.message||"خطا"))}
+ };
+ el.querySelector("#refreshPermissions").onclick=render;render();
+}
+async function loadPhotoWindow(w){
+ const el=document.getElementById(w.id);if(!el||!w.extra.fileId)return;const f=await fsAction("get",w.extra.fileId);if(!f)return;const url=URL.createObjectURL(f.blob);el.querySelector("#photoPreview").innerHTML=`<img src="${url}" alt="${escapeHTML(f.name)}" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:7px">`;
+}
+async function loadMediaWindow(w){
+ const el=document.getElementById(w.id);if(!el||!w.extra.fileId)return;const f=await fsAction("get",w.extra.fileId);if(!f)return;const url=URL.createObjectURL(f.blob),node=f.blob.type.startsWith("audio/")?document.createElement("audio"):document.createElement("video");node.controls=true;node.src=url;node.style.maxWidth="95%";node.style.maxHeight="75%";el.querySelector("#mediaPlayer").replaceChildren(node);
+}
+function wireMedia(el,w){
+ const input=el.querySelector("#mediaInput");input.onchange=()=>{const f=input.files[0];if(!f)return;const url=URL.createObjectURL(f),node=f.type.startsWith("audio/")?document.createElement("audio"):document.createElement("video");node.controls=true;node.autoplay=true;node.src=url;node.style.maxWidth="95%";node.style.maxHeight="70%";el.querySelector("#mediaPlayer").replaceChildren(node)};
+ if(w.extra.fileId)loadMediaWindow(w);
+}
+function wireMusic(el){const input=el.querySelector("#musicInput");input.onchange=()=>{const f=input.files[0];if(!f)return;const a=document.createElement("audio");a.controls=true;a.autoplay=true;a.src=URL.createObjectURL(f);el.querySelector("#musicPlayer").replaceChildren(a)}}
+function wireCamera(el){
+ let stream=null;const video=el.querySelector("#cameraVideo");
+ el.querySelector("#cameraStart").onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:true});video.srcObject=stream;toast("دوربین فعال شد.")}catch(e){toast("دسترسی دوربین صادر نشد: "+e.message)}};
+ el.querySelector("#cameraStop").onclick=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null};
+ el.closest(".app-window").querySelector('[data-win="close"]').addEventListener("click",()=>stream?.getTracks().forEach(t=>t.stop()));
+}
+function wireSnipping(el){
+ el.querySelector("#captureScreen").onclick=async()=>{
+  if(!navigator.mediaDevices?.getDisplayMedia){toast("ضبط صفحه در این مرورگر پشتیبانی نمی‌شود.");return}
+  try{const stream=await navigator.mediaDevices.getDisplayMedia({video:true});const video=document.createElement("video");video.srcObject=stream;await video.play();const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext("2d").drawImage(video,0,0);stream.getTracks().forEach(t=>t.stop());const img=document.createElement("img");img.src=canvas.toDataURL("image/png");img.style.maxWidth="100%";el.querySelector("#capturePreview").replaceChildren(img)}catch(e){toast("اشتراک‌گذاری صفحه لغو شد یا مجوز صادر نشد.")}
+ };
+}
+function wireWordpad(el,w){
+ const area=el.querySelector("#wordArea");
+ el.querySelector('[data-word="save"]').onclick=async()=>{
+  setSaved("kingos-wordpad",area.value);
+  if(w.extra.fileId){try{const f=await fsAction("get",w.extra.fileId);if(f){f.blob=new Blob([area.value],{type:"text/plain;charset=utf-8"});f.size=f.blob.size;f.modified=Date.now();await fsAction("put",f);pushNotification("ویرایشگر متن",`${f.name} ذخیره شد.`);return}}catch(e){toast("ذخیره فایل ناموفق بود: "+e.message);return}}
+  toast("متن در مرورگر ذخیره شد.")
+ };
+ el.querySelector('[data-word="download"]').onclick=()=>downloadBlob(new Blob([area.value],{type:"text/plain;charset=utf-8"}),w.extra.filename||"KINGOS-document.txt");
+ el.querySelector("#wordSize").onchange=e=>area.style.fontSize=e.target.value+"px";
+ if(!w.extra.text)area.value=getSaved("kingos-wordpad","");
+}
+function renderTaskManager(el){
+ const body=el.querySelector(".win-body");if(!body)return;
+ const refresh=()=>{
+  const rows=state.windows.filter(x=>x.id!==el.id).map(w=>`<div class="task-row"><span>${w.icon}　${escapeHTML(w.title)}</span><span>${w.desktop===state.desktop?"این دسکتاپ":"میزکار "+w.desktop}</span><span class="task-extra">${w.min?"کوچک‌شده":"باز"}</span><span><button class="soft-btn" data-focuswin="${w.id}">رفتن</button> <button class="soft-btn" data-endtask="${w.id}">پایان</button></span></div>`).join("");
+  body.innerHTML=`<div style="padding:18px;color:#20242b;height:100%;overflow:auto"><div style="display:flex;align-items:center;justify-content:space-between"><div><h2 style="margin:0 0 5px">مدیر وظایف</h2><small style="color:#697586">مدیریت پنجره‌ها و برنامه‌های KINGOS</small></div><button class="soft-btn" data-refresh-tasks>تازه‌سازی</button></div><div class="system-grid" style="margin:16px 0">${`<div class="system-tile"><small>پنجره‌های باز</small><b>${state.windows.length-1}</b></div><div class="system-tile"><small>میزکار فعال</small><b>${state.desktop}</b></div><div class="system-tile"><small>وضعیت اینترنت</small><b>${navigator.onLine?"آنلاین":"آفلاین"}</b></div><div class="system-tile"><small>حافظه مرورگر</small><b>${navigator.deviceMemory||"?"} GB</b></div>`}</div><div class="task-row" style="font-weight:700;background:#f0f3f7"><span>برنامه</span><span>میزکار</span><span class="task-extra">فعالیت نمایشی</span><span>عملیات</span></div>${rows||"<p>پنجره دیگری باز نیست.</p>"}</div>`;
+ };
+ refresh();
+ body.addEventListener("click",e=>{const end=e.target.closest("[data-endtask]");if(end){const id=end.dataset.endtask;const target=document.getElementById(id);target?.remove();state.windows=state.windows.filter(x=>x.id!==id);refresh();renderTaskbar()}if(e.target.closest("[data-refresh-tasks]"))refresh()});
+}
+
+function wireTerminal(el){
+ const form=el.querySelector("form"),input=form.querySelector("input"),out=el.querySelector(".terminal-output");
+ const write=x=>{out.textContent+=x+"\n";out.scrollTop=out.scrollHeight};
+ form.onsubmit=async e=>{
+  e.preventDefault();const raw=input.value.trim();input.value="";if(!raw)return;const [cmd,...args]=raw.split(" "),c=cmd.toLowerCase();write("PS KINGOS > "+raw);
+  if(c==="clear"||c==="cls"){out.textContent="";return}
+  if(c==="help")write("help, clear, date, time, ver, whoami, hostname, pwd, dir, tasklist, start, open, calc, echo, online, storage, exit");
+  else if(c==="date"||c==="time")write(new Date().toLocaleString());
+  else if(c==="ver")write("KINGOS Windows Shell Pro 2.0 · Web Runtime");
+  else if(c==="whoami")write("KINGOS\\\\User");
+  else if(c==="hostname")write(location.hostname||"localhost");
+  else if(c==="pwd")write("/KINGOS/"+(state.currentFolder||"Home"));
+  else if(c==="dir"||c==="ls"){try{const files=(await fsAction("list")).filter(f=>f.folder===(state.currentFolder||"Home"));write(files.map(f=>f.type==="folder"?"<DIR>  "+f.name:formatBytes(f.size)+"  "+f.name).join("\\n")||"پوشه خالی است.")}catch(err){write("File system unavailable")}}
+  else if(c==="tasklist")write(state.windows.map(w=>w.app+"  "+w.title).join("\\n")||"No active windows");
+  else if(c==="start"||c==="open"){const a=apps.find(x=>x.id===args[0]||x.name.toLowerCase()===args.join(" ").toLowerCase());if(a){openApp(a.id);write("Launching "+a.name)}else if(args.join(" ").startsWith("http")){openApp("browser",{url:args.join(" ")});write("Opening browser")}else write("برنامه پیدا نشد.")}
+  else if(c==="calc"){try{write(String(calculateArithmetic(args.join(" "))))}catch(e){write("عبارت نامعتبر")}}
+  else if(c==="echo")write(args.join(" "));
+  else if(c==="online")write(navigator.onLine?"Online":"Offline");
+  else if(c==="storage"&&navigator.storage?.estimate){const z=await navigator.storage.estimate();write(formatBytes(z.usage||0)+" / "+formatBytes(z.quota||0))}
+  else if(c==="exit"){const win=state.windows.find(w=>w.id===el.closest(".app-window").id);document.getElementById(win.id).querySelector('[data-win="close"]').click()}
+  else write("فرمان ناشناخته. برای فهرست فرمان‌ها help را وارد کنید.");
+ };
+}
+function calculateArithmetic(source){
+ const text=source.replace(/\s+/g,"");
+ const tokens=text.match(/\d+(?:\.\d*)?|\.\d+|[()+\-*/]/g)||[];
+ if(!text||tokens.join("")!==text)throw new Error("عبارت نامعتبر");
+ let index=0;
+ const factor=()=>{
+  const token=tokens[index++];
+  if(token==="+")return factor();
+  if(token==="-")return -factor();
+  if(token==="("){const value=expression();if(tokens[index++]!==")")throw new Error("پرانتز بسته نشده");return value;}
+  const n=Number(token);if(!Number.isFinite(n))throw new Error("عدد نامعتبر");return n;
+ };
+ const term=()=>{let value=factor();while(tokens[index]==="*"||tokens[index]==="/"){const op=tokens[index++],right=factor();value=op==="*"?value*right:value/right;}return value;};
+ const expression=()=>{let value=term();while(tokens[index]==="+"||tokens[index]==="-"){const op=tokens[index++],right=term();value=op==="+"?value+right:value-right;}return value;};
+ const result=expression();if(index!==tokens.length||!Number.isFinite(result))throw new Error("محاسبه نامعتبر");return result;
+}
+function wireCalc(el){
+ let expr="";const display=el.querySelector("#calcDisplay");
+ el.querySelectorAll("[data-calc]").forEach(b=>b.onclick=()=>{let x=b.dataset.calc;if(x==="C"||x==="CE"){expr=""}else if(x==="⌫"){expr=expr.slice(0,-1)}else if(x==="="){try{expr=String(calculateArithmetic(expr.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-")))}catch(e){expr="خطا"}}else if(x==="±"){expr=expr.startsWith("-")?expr.slice(1):"-"+expr}else if(x==="％"){expr=String((Number(expr)||0)/100)}else expr+=x;display.textContent=expr||"0"});
+}
+function wirePaint(el){
+ const c=el.querySelector("canvas"),ctx=c.getContext("2d");let drawing=false,last=null;
+ const fit=()=>{const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;ctx.scale(d,d);ctx.lineWidth=3;ctx.lineCap="round";ctx.lineJoin="round"};
+ setTimeout(fit,50);
+ const point=e=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+ c.onpointerdown=e=>{drawing=true;last=point(e);c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(!drawing)return;const p=point(e);ctx.strokeStyle=el.querySelector("#paintColor").value;ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p};
+ c.onpointerup=()=>drawing=false;c.onpointercancel=()=>drawing=false;
+ el.querySelector("#paintClear").onclick=()=>ctx.clearRect(0,0,c.width,c.height);
+ el.querySelector("#paintSave").onclick=()=>{const a=document.createElement("a");a.download="kingos-paint.png";a.href=c.toDataURL("image/png");a.click()};
+}
+function renderCalendar(el){
+ if(!el)return;const d=new Date(),year=d.getFullYear(),month=d.getMonth(),first=(new Date(year,month,1).getDay()+1)%7,days=new Date(year,month+1,0).getDate();
+ const names=["ش","ی","د","س","چ","پ","ج"];
+ el.innerHTML=names.map(x=>`<b style="color:#647080">${x}</b>`).join("")+Array.from({length:first},()=>"<span></span>").join("")+Array.from({length:days},(_,i)=>`<span class="${i+1===d.getDate()?"today":""}">${i+1}</span>`).join("");
+}
+function wireClock(el){const b=el.querySelector("#bigClock");const update=()=>b.textContent=new Date().toLocaleTimeString("fa-IR");update();const btn=el.querySelector("#timerBtn");let timer=null;btn.onclick=()=>{if(timer){clearInterval(timer);timer=null;btn.textContent="شروع زمان‌سنج";el.querySelector("#timerStatus").textContent="متوقف شد"}else{let n=0;btn.textContent="توقف";timer=setInterval(()=>el.querySelector("#timerStatus").textContent="زمان سپری‌شده: "+(++n)+" ثانیه",1000)}}}
+function openTaskManager(){return openApp("taskmgr")}
+function openRun(){const val=prompt("نام برنامه یا نشانی وب را وارد کنید:");if(!val)return;const app=apps.find(a=>a.id===val.toLowerCase()||a.name===val);if(app)openApp(app.id);else if(/^https?:\/\//i.test(val))openApp("browser",{url:val});else toast("برنامه یا دستور شناخته نشد.")}
+function switchDesktop(id){
+ if(!state.desktops.includes(id))return;state.desktop=id;
+ $$(".app-window").forEach(el=>{const w=state.windows.find(x=>x.id===el.id);el.style.display=w&&w.desktop===id&&!w.min?"flex":"none";el.classList.remove("active")});
+ state.active=state.windows.filter(w=>w.desktop===id&&!w.min).at(-1)?.id||null;
+ renderTaskbar();save();
+}
+function renderTaskView(){
+ $("#desktopList").innerHTML=state.desktops.map(n=>`<div class="virtual-desktop ${n===state.desktop?"current":""}" data-desktop="${n}">میزکار ${n}<small style="display:block;color:#d0d8e6;margin-top:5px">${state.windows.filter(w=>w.desktop===n).length} پنجره</small></div>`).join("")+`<div class="virtual-desktop" data-newdesktop>＋　میزکار جدید</div>`;
+ const activeWindows=state.windows.filter(w=>w.desktop===state.desktop);
+ $("#taskWindowList").innerHTML=activeWindows.map(w=>`<div class="task-preview" data-focuswin="${w.id}"><div style="font-size:30px">${w.icon}</div><b>${escapeHTML(w.title)}</b><p style="font-size:11px;color:#bbc4d3">${w.app}</p></div>`).join("")||"<p>در این میزکار پنجره‌ای باز نیست.</p>";
+}
+function renderDesktopIcons(){
+ const items=[["This PC","💻","explorer"],["Recycle Bin","🗑️","explorer"],["Browser","🌐","browser"],["Settings","⚙️","settings"],["Documents","📄","explorer"]];
+ $("#desktopIcons").innerHTML=items.map(x=>`<button class="desk-icon" data-launch="${x[2]}" data-deskname="${x[0]}"><span class="glyph">${x[1]}</span><span class="label">${x[0]}</span></button>`).join("");
+}
+function updateClock(){
+ const d=new Date();$("#clockTime").textContent=d.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"});
+ $("#clockDate").textContent=d.toLocaleDateString("fa-IR");$("#lockTime").textContent=d.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"});$("#lockDate").textContent=d.toLocaleDateString("fa-IR",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+ $("#widgetDate").textContent=d.toLocaleDateString("fa-IR",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+}
+function openSearch(q=""){
+ closeFlyouts("searchPanel");$("#searchPanel").classList.add("show");$("#globalSearch").value=q;$("#globalSearch").focus();renderSearch(q);
+}
+let filter="all";
+function renderSearch(q){
+ q=q.trim().toLowerCase();let list=apps.filter(a=>(filter==="all"||filter==="apps")&&(a.name.toLowerCase().includes(q)||a.desc.toLowerCase().includes(q)));
+ if(filter==="all"||filter==="settings")settingsItems.forEach(s=>{if((s[1]+" "+s[0]).toLowerCase().includes(q))list.push({id:"settings",name:s[1],icon:s[2],desc:"تنظیمات",group:"settings"})});
+ if(filter==="web"&&q)list=[{id:"websearch",name:"جست‌وجوی وب برای "+q,icon:"🌐",desc:"بازکردن جست‌وجو در مرورگر داخلی",group:"web",query:q}];
+ $("#searchResults").innerHTML=list.slice(0,50).map(a=>`<button class="search-result" data-launch="${a.id}" ${a.query?`data-query="${escapeHTML(a.query)}"`:""}><span class="glyph">${a.icon}</span><span><b>${a.name}</b><small class="result-meta">${a.desc}</small></span></button>`).join("")||'<p style="font-size:12px;color:#aeb7c5;padding:12px">نتیجه‌ای پیدا نشد.</p>';
+}
+function applyTaskbar(){
+ const tb=$("#taskbar"),layer=$("#windowLayer"),view=$("#taskView");tb.classList.remove("top","left","right");if(state.settings.taskbarPosition!=="bottom")tb.classList.add(state.settings.taskbarPosition);
+ const pos=state.settings.taskbarPosition;layer.style.inset=pos==="top"?"var(--task-h) 0 0 0":pos==="left"?"0 64px 0 0":pos==="right"?"0 0 0 64px":"0 0 var(--task-h) 0";view.style.inset=pos==="top"?"var(--task-h) 0 0 0":pos==="left"?"0 64px 0 0":pos==="right"?"0 0 0 64px":"0 0 var(--task-h) 0";
+ const c=$(".tb-center");c.style.left=state.settings.taskbarAlign==="left"?"28%":"50%";
+ document.documentElement.style.setProperty("--accent",state.settings.accent);
+}
+function renderQuick(){
+ $$("#quickGrid [data-toggle]").forEach(b=>b.classList.toggle("on",!!state.toggles[b.dataset.toggle]));
+}
+function setToggle(key,val){
+ if(key in state.toggles)state.toggles[key]=val;else state.settings[key]=val;
+ save();renderQuick();renderStart();applyAppearance();
+}
+function applyAppearance(){
+ const body=document.body,desktop=$("#desktop");
+ body.classList.toggle("light-mode",!state.settings.dark);
+ body.classList.toggle("high-contrast",!!state.settings.highContrast);
+ body.classList.toggle("reduce-motion",!!state.settings.reduceMotion);
+ body.classList.toggle("no-transparency",state.settings.transparency===false);
+ document.documentElement.style.setProperty("--font-scale",(state.settings.fontScale||100)+"%");
+ const wallpaper=state.settings.wallpaper||"bloom";
+ desktop.classList.remove("wallpaper-bloom","wallpaper-dark","wallpaper-sunset","wallpaper-forest","wallpaper-solid");
+ desktop.classList.add("wallpaper-"+wallpaper);
+ const hex=(state.settings.accent||"#60a5fa").replace("#","");
+ const rgb=hex.length===6?[parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)]:[96,165,250];
+ document.documentElement.style.setProperty("--accent-rgb",rgb.join(","));
+ applyTaskbar();
+}
+function showContext(x,y,items){
+ $$(".context-menu").forEach(e=>e.remove());const m=document.createElement("div");m.className="context-menu";m.style.left=Math.min(x,innerWidth-225)+"px";m.style.top=Math.min(y,innerHeight-330)+"px";
+ m.innerHTML=items.map((it,i)=>it.sep?"<hr>":`<button data-context="${i}">${it.label}</button>`).join("");document.body.appendChild(m);
+ m.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{const it=items[Number(b.dataset.context)];m.remove();it.fn?.()});
+ setTimeout(()=>document.addEventListener("click",()=>m.remove(),{once:true}),0);
+}
+function initialize(){
+ load();renderDesktopIcons();renderStart();renderQuick();applyTaskbar();applyAppearance();renderNotifications();updateClock();setInterval(updateClock,1000);
+ $("#startBtn").onclick=()=>togglePanel("startPanel");
+ $("#searchBtn").onclick=()=>openSearch();
+ $("#widgetsBtn").onclick=()=>togglePanel("widgetsPanel");
+ $("#widgetsDone").onclick=()=>$("#widgetsPanel").classList.remove("show");
+ $("#taskViewBtn").onclick=()=>{renderTaskView();$("#taskView").classList.toggle("show");closeFlyouts()};
+ $("#networkBtn").onclick=$("#soundBtn").onclick=$("#batteryBtn").onclick=()=>togglePanel("quickPanel");
+ $("#notifBtn").onclick=$("#clockBtn").onclick=()=>{renderCalendar($("#calendarGrid"));renderNotifications();togglePanel("notifPanel")};
+ $("#startSearch").oninput=e=>openSearch(e.target.value);
+ $("#globalSearch").oninput=e=>renderSearch(e.target.value);
+ $$("[data-filter]").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderSearch($("#globalSearch").value)});
+ $("#allAppsBtn").onclick=()=>{openSearch("");filter="apps";renderSearch("")};
+ $("#moreRecent").onclick=()=>{openSearch("");filter="apps";renderSearch("")};
+ $("#powerBtn").onclick=()=>showContext(innerWidth/2+130,innerHeight-110,[{label:"قفل کردن",fn:()=>$("#lockScreen").classList.add("show")},{label:"خواب (نمایشی)",fn:()=>toast("حالت خواب فقط نمایشی است.")},{label:"راه‌اندازی مجدد پوسته",fn:()=>location.reload()}]);
+ $("#unlockBtn").onclick=()=>$("#lockScreen").classList.remove("show");
+ $("#installPWA").onclick=async()=>{if(window.__kingosInstallPrompt){window.__kingosInstallPrompt.prompt();const r=await window.__kingosInstallPrompt.userChoice;toast(r.outcome==="accepted"?"نصب KINGOS آغاز شد.":"درخواست نصب لغو شد.");window.__kingosInstallPrompt=null}else toast("برای نصب، از منوی مرورگر گزینه Install app یا Add to Home Screen را انتخاب کن؛ نصب به HTTPS یا localhost نیاز دارد.")};
+ $("#quickSettings").onclick=()=>{closeFlyouts();openApp("settings")};
+ $("#clearNotifs").onclick=()=>{state.notifications=[];save();renderNotifications()};
+ window.addEventListener("online",()=>pushNotification("شبکه","اتصال اینترنت مرورگر برقرار شد."));window.addEventListener("offline",()=>pushNotification("شبکه","اتصال اینترنت مرورگر قطع شد."));
+ $("#todayBtn").onclick=renderCalendar.bind(null,$("#calendarGrid"));
+ $("#brightness").oninput=e=>{const v=e.target.value;$("#brightValue").textContent=v+"%";$("#desktop").style.filter=`brightness(${.45+v/180})`};
+ $("#volume").oninput=e=>$("#volumeValue").textContent=e.target.value+"%";
+ $("#quickGrid").onclick=e=>{const b=e.target.closest("[data-toggle]");if(!b)return;const k=b.dataset.toggle;setToggle(k,!state.toggles[k]);if(k==="airplane"&&state.toggles.airplane)setToggle("wifi",false)};
+ $("#taskView").onclick=e=>{const win=e.target.closest("[data-focuswin]");if(win){const w=state.windows.find(x=>x.id===win.dataset.focuswin);if(w){focusWindow(w);$("#taskView").classList.remove("show")}}const desk=e.target.closest("[data-desktop]");if(desk){switchDesktop(Number(desk.dataset.desktop));renderTaskView()}if(e.target.closest("[data-newdesktop]")){const n=Math.max(...state.desktops)+1;state.desktops.push(n);switchDesktop(n);renderTaskView()}};
+ $("#taskbar").addEventListener("click",e=>{
+  const tw=e.target.closest("[data-taskwin]");if(tw){const w=state.windows.find(x=>x.id===tw.dataset.taskwin);if(w){if(w.id===state.active&&!w.min){w.min=true;document.getElementById(w.id)?.classList.add("minimized");state.active=null;renderTaskbar()}else focusWindow(w)}return}
+  const b=e.target.closest("[data-launch]");if(b){const id=b.dataset.launch;const existing=state.windows.filter(w=>w.app===id&&w.desktop===state.desktop);if(existing.length)focusWindow(existing.at(-1));else openApp(id)}
+ });
+ $("#searchResults").onclick=e=>{const b=e.target.closest("[data-launch]");if(!b)return;if(b.dataset.query){openApp("browser",{url:"https://www.bing.com/search?q="+encodeURIComponent(b.dataset.query)});return}openApp(b.dataset.launch)};
+ $("#pinnedGrid").onclick=e=>{const b=e.target.closest("[data-launch]");if(b)openApp(b.dataset.launch)};
+ $("#recentGrid").onclick=e=>{const b=e.target.closest("[data-launch]");if(b)openApp(b.dataset.launch)};
+ $("#startPanel").addEventListener("contextmenu",e=>{
+  const item=e.target.closest("[data-appcontext]");if(!item)return;e.preventDefault();const id=item.dataset.appcontext,app=apps.find(x=>x.id===id);if(!app)return;
+  const pinned=state.pinned.includes(id);
+  showContext(e.clientX,e.clientY,[{label:pinned?"برداشتن از Start":"سنجاق‌کردن به Start",fn:()=>{state.pinned=pinned?state.pinned.filter(x=>x!==id):[id,...state.pinned.filter(x=>x!==id)];save();renderStart();toast(pinned?"از Start برداشته شد.":"به Start سنجاق شد.")}},{label:"بازکردن برنامه",fn:()=>openApp(id)}]);
+ });
+ $("#desktopIcons").onclick=e=>{const b=e.target.closest("[data-launch]");if(b){$$(".desk-icon").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");if(e.detail>=2||e.pointerType==="touch")openApp(b.dataset.launch)}};
+ $("#showDesktop").onclick=()=>{$$(".app-window").forEach(e=>e.classList.add("minimized"));state.windows.forEach(w=>w.min=true);renderTaskbar()};
+ document.addEventListener("contextmenu",e=>{if(e.target.closest(".app-window")||e.target.closest("#taskbar")||e.target.closest(".floating"))return;e.preventDefault();showContext(e.clientX,e.clientY,[{label:"نمایش",fn:()=>toast("نمای دسکتاپ")},{label:"مرتب‌سازی نمادها",fn:()=>renderDesktopIcons()},{label:"تازه‌سازی",fn:()=>toast("دسکتاپ تازه‌سازی شد")},{sep:true},{label:"پوشه جدید",fn:()=>{const n=prompt("نام پوشه:");if(n)toast("پوشه "+n+" در فهرست فایل‌ها ساخته می‌شود.")}},{label:"تنظیمات نمایش",fn:()=>openApp("settings")},{label:"شخصی‌سازی",fn:()=>{const w=openApp("settings");setTimeout(()=>{const el=document.getElementById(w.id);renderSettings(el,"personalization")},20)}}])});
+ document.addEventListener("keydown",e=>{
+  const key=e.key.toLowerCase(),win=e.metaKey||e.ctrlKey&&e.altKey;
+  if(e.key==="Escape"){closeFlyouts();$("#taskView").classList.remove("show");$$(".context-menu").forEach(x=>x.remove())}
+  if(e.altKey&&e.key==="Tab"){e.preventDefault();renderTaskView();$("#taskView").classList.add("show")}
+  if(e.ctrlKey&&e.shiftKey&&e.key==="Escape"){e.preventDefault();openTaskManager()}
+  if(e.key==="F2"&&e.target.classList.contains("desk-icon")){toast("تغییر نام میانبر در این نسخه نمایشی است.")}
+  if(e.key==="Meta"||e.key==="OS"){togglePanel("startPanel")}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="e"){e.preventDefault();openApp("explorer")}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="i"){e.preventDefault();openApp("settings")}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="s"){e.preventDefault();openSearch()}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="a"){e.preventDefault();togglePanel("quickPanel")}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="n"){e.preventDefault();togglePanel("notifPanel")}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="w"){e.preventDefault();togglePanel("widgetsPanel")}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="r"){e.preventDefault();openRun()}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="d"){e.preventDefault();$("#showDesktop").click()}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="1"){e.preventDefault();openApp("browser")}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="2"){e.preventDefault();openApp("explorer")}
+  if(e.metaKey&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){const w=state.windows.find(x=>x.id===state.active),el=w&&document.getElementById(w.id);if(w&&el){e.preventDefault();w.max=false;el.classList.remove("maximized");const halfW=Math.floor($("#windowLayer").clientWidth/2),halfH=Math.floor($("#windowLayer").clientHeight/2);if(e.key==="ArrowLeft"){Object.assign(el.style,{left:"0px",top:"0px",width:halfW+"px",height:"100%"})}if(e.key==="ArrowRight"){Object.assign(el.style,{left:halfW+"px",top:"0px",width:halfW+"px",height:"100%"})}if(e.key==="ArrowUp"){Object.assign(el.style,{left:"0px",top:"0px",width:"100%",height:halfH+"px"})}if(e.key==="ArrowDown"){Object.assign(el.style,{left:"0px",top:halfH+"px",width:"100%",height:halfH+"px"})}w.snap=e.key;save()}}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="l"){e.preventDefault();$("#lockScreen").classList.add("show")}
+  if((e.metaKey||e.ctrlKey&&e.altKey)&&key==="x"){e.preventDefault();showContext(18,innerHeight-360,[{label:"برنامه‌ها و ویژگی‌ها",fn:()=>openApp("store")},{label:"تنظیمات",fn:()=>openApp("settings")},{label:"فایل اکسپلورر",fn:()=>openApp("explorer")},{label:"مدیر وظایف",fn:openTaskManager},{label:"ترمینال",fn:()=>openApp("terminal")},{label:"اجرا",fn:openRun},{label:"قفل صفحه",fn:()=>$("#lockScreen").classList.add("show")}])}
+ });
+ // delegated settings actions
+ $("#windowLayer").addEventListener("click",e=>{
+  const nav=e.target.closest("[data-setting]");if(nav){let w=state.windows.find(x=>x.id===nav.closest(".app-window")?.id);if(w?.app!=="settings")w=openApp("settings");if(w)renderSettings(document.getElementById(w.id),nav.dataset.setting)}
+  const toggle=e.target.closest("[data-setting-toggle]");if(toggle){const k=toggle.dataset.settingToggle;const current=(k in state.toggles?state.toggles[k]:state.settings[k]);setToggle(k,!current);const w=state.windows.find(x=>x.id===toggle.closest(".app-window")?.id);if(w){const panel=document.getElementById(w.id);renderSettings(panel,panel?.dataset.settingsSection||"personalization")}}
+  const toastBtn=e.target.closest("[data-toast]");if(toastBtn)toast(toastBtn.dataset.toast);
+  if(e.target.closest("[data-checkupdate]"))toast("نسخه فعلی KINGOS Windows Shell به‌روز است.");
+  if(e.target.closest("[data-storage]"))toast("تنظیمات و یادداشت‌ها در فضای محلی مرورگر ذخیره می‌شوند.");
+  if(e.target.closest("[data-device]"))toast("اتصال دستگاه فقط در مرورگر سازگار و با تأیید شما ممکن است.");
+  if(e.target.closest("[data-account]"))toast("حساب محلی فعال است؛ ورود ابری هنوز پیکربندی نشده.");
+  const goto=e.target.closest("[data-goto]");if(goto){const w=state.windows.find(x=>x.id===goto.closest(".app-window")?.id);if(w)renderSettings(document.getElementById(w.id),goto.dataset.goto)}
+  if(e.target.closest("[data-lock]"))$("#lockScreen").classList.add("show");
+  if(e.target.closest("[data-clearhistory]")){state.browserHistory=[];save();toast("تاریخچه مرورگر پاک شد.")}
+  if(e.target.closest("[data-networkinfo]")){const target=e.target.closest(".setting-card")?.querySelector("#networkDetails"),n=navigator.connection||navigator.mozConnection||navigator.webkitConnection;if(target)target.textContent=n?` ${n.effectiveType||""} ${n.downlink||""} Mbps`:" جزئیات شبکه ارائه نشده است."}
+  if(e.target.closest("[data-enumerate]")){const target=e.target.closest(".setting-card")?.querySelector("#deviceList");if(navigator.mediaDevices?.enumerateDevices){navigator.mediaDevices.enumerateDevices().then(ds=>{if(target)target.textContent=" "+ds.map(x=>x.kind).join("، ")})}else if(target)target.textContent=" پشتیبانی نمی‌شود."}
+  if(e.target.closest("[data-usb]")){if(navigator.usb?.requestDevice)navigator.usb.requestDevice({filters:[]}).then(d=>toast("دستگاه انتخاب شد: "+d.productName)).catch(()=>toast("انتخاب دستگاه لغو شد."));else toast("WebUSB در این مرورگر پشتیبانی نمی‌شود.")}
+  if(e.target.closest("[data-fullscreen]")){if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>toast("تمام‌صفحه در دسترس نیست."))}
+  if(e.target.closest("[data-exportsettings]")){const blob=new Blob([JSON.stringify({settings:state.settings,pinned:state.pinned,recent:state.recent},null,2)],{type:"application/json"});downloadBlob(blob,"KINGOS-settings-backup.json")}
+  if(e.target.closest("[data-exportfiles]")){fsAction("list").then(files=>{const clean=files.map(({blob,...x})=>x);downloadBlob(new Blob([JSON.stringify(clean,null,2)],{type:"application/json"}),"KINGOS-files-index.json")}).catch(()=>toast("دریافت فهرست فایل‌ها ناموفق بود."))}
+  if(e.target.closest("[data-storage]")){if(navigator.storage?.estimate)navigator.storage.estimate().then(x=>{const target=e.target.closest(".setting-card")?.querySelector("#storageUsage");if(target)target.textContent=` ${formatBytes(x.usage||0)} از ${formatBytes(x.quota||0)}`;else toast(`مصرف: ${formatBytes(x.usage||0)} / ${formatBytes(x.quota||0)}`)});else toast("اطلاعات فضای ذخیره‌سازی در دسترس نیست.")}
+
+ });
+ $("#windowLayer").addEventListener("change",e=>{
+  if(e.target.id==="accentColor"){state.settings.accent=e.target.value;save();applyTaskbar()}
+  if(e.target.id==="taskbarPosition"){state.settings.taskbarPosition=e.target.value;save();applyTaskbar()}
+  if(e.target.id==="taskbarAlign"){state.settings.taskbarAlign=e.target.value;save();applyTaskbar()}
+  if(e.target.id==="startSize"){state.settings.startSize=e.target.value;save();renderStart()}
+  if(e.target.id==="wallpaper"){state.settings.wallpaper=e.target.value;save();applyAppearance()}
+  if(e.target.id==="fontScale"){state.settings.fontScale=Number(e.target.value);save();applyAppearance();const v=e.target.closest(".setting-card")?.querySelector("#fontScaleValue");if(v)v.textContent=e.target.value+"%"}
+ });
+ $("#taskbar").addEventListener("contextmenu",e=>{e.preventDefault();showContext(e.clientX,e.clientY,[{label:"تنظیمات نوار وظیفه",fn:()=>{const w=openApp("settings");setTimeout(()=>renderSettings(document.getElementById(w.id),"personalization"),10)}},{label:"مدیر وظایف",fn:openTaskManager},{label:"نمایش دسکتاپ",fn:()=>$("#showDesktop").click()}])});
+ renderCalendar($("#calendarGrid"));
+}
+initialize();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost" || location.hostname==="127.0.0.1")){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.__kingosInstallPrompt=e;});
+</script>
+</body>
+</html>
