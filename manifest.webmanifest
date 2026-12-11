@@ -1,0 +1,40 @@
+{
+  "id": "./",
+  "name": "KINGOS Windows Shell Pro",
+  "short_name": "KINGOS",
+  "description": "A feature-rich Windows 11 inspired web desktop environment",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08152d",
+  "theme_color": "#171a22",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "File Explorer",
+      "url": "./index.html?app=explorer"
+    },
+    {
+      "name": "Settings",
+      "url": "./index.html?app=settings"
+    },
+    {
+      "name": "Browser",
+      "url": "./index.html?app=browser"
+    },
+    {
+      "name": "Task Manager",
+      "url": "./index.html?app=taskmgr"
+    }
+  ]
+}
